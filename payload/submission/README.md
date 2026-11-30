@@ -8,22 +8,24 @@ Copy this folder into a project as **`submission/`**, then fill the three files 
 | 2 | `2. Reflection.md` | Judgment — thought process, hard/easy, **abandoned approaches**, Iteration Log |
 | 3 | `3. Appendix.md` | Process — workflow notes, **changed-files-only** paste-back list with what changed |
 
-**Timed assessment:** keep `meta-instruction.md` under your local gitignored `coderpad/` folder (not shipped in git). New empty project → copy that file to the project root as the **only** starter file → ask the agent to read it and guide in Chinese, one step at a time.
+**Timed assessment:** `meta-instruction.md` is a local-only playbook (a Chinese step conductor). It is not in this clone. If you keep one under a gitignored `coderpad/` folder, copy that file to the project root yourself, then ask the agent to read it and guide in Chinese, one step at a time.
 
 Auto-created: **no** (opt-in only). Use `/submission-init` or explicitly ask for submission/handover docs.
 
 ## Copy steps
 
 ```powershell
-# from assessment project root (empty except you will add meta first)
-Copy-Item "C:\XW\cursor-prime\coderpad\meta-instruction.md" ".\"
+# from the assessment project root
+# meta-instruction.md is local-only and is not in this clone. Copy your own if you have one.
+$Prime = "$env:USERPROFILE\cursor-prime"
+# If $Prime is missing, ask the user where the clone lives. Do not guess a machine-specific path.
 New-Item -ItemType Directory -Force submission | Out-Null
-Copy-Item "$env:USERPROFILE\cursor-prime\payload\submission\1. Handover.md" "submission\"
-Copy-Item "$env:USERPROFILE\cursor-prime\payload\submission\2. Reflection.md" "submission\"
-Copy-Item "$env:USERPROFILE\cursor-prime\payload\submission\3. Appendix.md" "submission\"
+Copy-Item "$Prime\payload\submission\1. Handover.md" "submission\"
+Copy-Item "$Prime\payload\submission\2. Reflection.md" "submission\"
+Copy-Item "$Prime\payload\submission\3. Appendix.md" "submission\"
 ```
 
-Adjust paths if your clone lives elsewhere. You can copy `submission/` later when the agent scaffolds it.
+You can copy `submission/` later when the agent scaffolds it.
 
 ## Language
 

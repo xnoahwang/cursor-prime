@@ -5,7 +5,7 @@ alwaysApply: true
 
 # Coding Behavior
 
-Karpathy-derived discipline rules. Always on for this project.
+Karpathy-derived discipline rules. Always on in every project. These are global User Rules, not a single-repo file.
 
 ## Task Class
 
@@ -218,7 +218,8 @@ Enable `submission/` **only** when one of these is true:
 When enabled:
 
 1. Scaffold from the local cursor-prime clone if missing:
-   - Prefer `$env:USERPROFILE\cursor-prime\payload\submission\*.md` (Windows) or the user’s known clone path (e.g. `C:\XW\cursor-prime\payload\submission\`).
+   - Prefer `$env:USERPROFILE\cursor-prime\payload\submission\*.md`.
+   - If that path is missing, ask the user where the clone lives. Do not guess a machine-specific path.
    - If the clone cannot be found, create the three Title Case files (Handover / Reflection / Appendix) rather than skipping.
 2. Grow the three docs during the task; English body; Title Case headings.
 3. List `submission/*` on the pre-flight file list when creating or editing them.

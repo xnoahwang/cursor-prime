@@ -11,14 +11,13 @@ Scaffold (or refresh) the **`submission/`** trio in the **current project** so H
 
 ```powershell
 $Prime = "$env:USERPROFILE\cursor-prime"
-# or e.g. C:\XW\cursor-prime if that is where the user cloned it
 New-Item -ItemType Directory -Force submission | Out-Null
 Copy-Item "$Prime\payload\submission\1. Handover.md" "submission\" -Force
 Copy-Item "$Prime\payload\submission\2. Reflection.md" "submission\" -Force
 Copy-Item "$Prime\payload\submission\3. Appendix.md" "submission\" -Force
 ```
 
-If `$env:USERPROFILE\cursor-prime` is missing, ask where cursor-prime lives, or use `C:\XW\cursor-prime` when that path exists.
+If `$env:USERPROFILE\cursor-prime` is missing, ask the user where the clone lives. Do not guess a machine-specific path.
 
 3. Confirm the three files exist and report created vs overwritten.
 

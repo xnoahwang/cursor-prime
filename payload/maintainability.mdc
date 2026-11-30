@@ -53,7 +53,7 @@ Every **new** source file that owns a concern gets a short file-level comment (a
 
 ## Repository entry docs (minimum)
 
-Projects scaffolded by cursor-prime should keep these truthful:
+Projects you work in should keep these truthful:
 
 - **`README.md`** — what the project is, how to install/run, how to test/verify.
 - **`AGENTS.md`** — map for humans and AIs: layout, conventions, verify commands, forbidden zones.

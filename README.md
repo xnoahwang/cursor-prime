@@ -1,6 +1,13 @@
 ﻿# cursor-prime
 
-A **global Cursor settings package**: Karpathy-derived coding rules, a strict Plan Gate, slash commands, and a global `.gitignore`. Install once on a machine; paste User Rules once; every project inherits them.
+A **global Cursor settings package**: Karpathy-derived coding rules, a strict Plan Gate, slash commands, and a global `.gitignore`. Install once on a machine; paste User Rules once; every project inherits them. When the Cloudflare security-audit skill is missing, `install.ps1` installs it. It runs only when you ask for a security audit, and uninstall leaves it in place.
+
+## Quickstart
+
+1. On Windows, clone this repo and run `.\install.ps1`.
+2. Paste User Rules once (clipboard, or `~/.cursor-prime-user-rules.txt`).
+3. Open a new chat. Plan Gate means the agent prints a `<plan>` and waits for `GO`.
+4. Use `/plan`, `/verify`, and `/loop` when you want them.
 
 ## Why use this?
 
@@ -10,7 +17,7 @@ A **global Cursor settings package**: Karpathy-derived coding rules, a strict Pl
 - **Light loop discipline.** After `GO`, fix-and-retry with a hard verifier (test/lint/build), iteration cap, and `/loop` — session-only, not overnight automation.
 - **Karpathy discipline, automated.** Surgical changes, simplicity first, verifiable goals, terse output. No "Great! Let me also refactor this for you" sprawl.
 - **One machine setup.** Clone → `install.ps1` → paste into Settings → User Rules. No per-project init.
-- **Submission-ready (opt-in).** Templates for Handover / Reflection / Appendix live under `payload/submission/`. **Not** auto-created; use `/submission-init` or ask explicitly. Day-to-day: prefer **inline why-comments**. For timed pads, keep a local `coderpad/meta-instruction.md` (gitignored) when you want a Chinese step conductor.
+- **Submission-ready (opt-in).** Templates for Handover / Reflection / Appendix live under `payload/submission/`. **Not** auto-created; use `/submission-init` or ask explicitly. Day-to-day: prefer **inline why-comments**.
 - **Uninstall.** `uninstall.ps1` removes the files it listed in the manifest and restores `core.excludesfile`. Clear the User Rules paste yourself for a full rules reset. The Cloudflare security-audit skill stays; it is not in the manifest.
 
 ## Repository layout (settings package)
@@ -69,72 +76,24 @@ After setup you get:
 **Cursor extras:**
 - **`/plan`** — force the Plan Gate on the current request.
 - **`/verify`** — on-demand audit against the plan and pre-flight list.
-- **`/loop`** — after `GO`, fix-and-retry until verify passes or iteration cap.
+- **`/loop`** — after `GO`, fix-and-retry until verify passes or iteration cap. The same failure twice becomes a check (test, lint, or types) before another reminder.
 - **`/debug`** — systematic debugging: reproduce → minimise → evidence → fix → regression check.
 - **`/grill`** — alignment grilling before planning; optional `CONTEXT.md` terms.
 - **`/handoff`** — raise the bar to tier D: public API docs, module headers, truthful `AGENTS.md` / `README` / `@project`.
 - **`/delta`** — produce a Delta Report for work just done.
-- **`/submission-init`** — **opt-in** scaffold for `submission/` Handover / Reflection / Appendix (off by default).
+- **`/submission-init`** — **opt-in** scaffold for `submission/` Handover / Reflection / Appendix (off by default). A timed-pad playbook (`coderpad/meta-instruction.md`, a Chinese step conductor) is local-only and is not in this clone.
 - **Security audit skill** — from [cloudflare/security-audit-skill](https://github.com/cloudflare/security-audit-skill). `install.ps1` runs `npx` when both `~/.agents/skills/security-audit/SKILL.md` and `~/.cursor/skills/security-audit/SKILL.md` are missing. The CLI writes the first path; Cursor loads it for every local project. Ask for a security audit to run it. The installer does not audit the repo, and `payload/` does not contain the skill.
 - **Optional hooks** — `-WithHooks` on install asks before destructive shell commands (off by default).
 - **Global gitignore** — `__pycache__`, `node_modules`, `.venv`, IDE/OS noise, Cursor caches.
-
-## Changelog
-
-### v0.3.5
-- **Light install of [cloudflare/security-audit-skill](https://github.com/cloudflare/security-audit-skill)** — `install.ps1` runs `npx --yes skills add https://github.com/cloudflare/security-audit-skill --skill security-audit --global --agent cursor --yes --copy` when the skill is missing. The CLI writes `~/.agents/skills/security-audit/`; `~/.cursor/skills/security-audit/SKILL.md` also counts as present. It does not run an audit, and the skill is not copied into `payload/`. `uninstall.ps1` does not remove it. `npx` failure fails the install.
-- **Re-install** required (`install.ps1 -Force`). User Rules text is unchanged from v0.3.4, so no re-paste.
-
-### v0.3.4
-- **Light absorb from [ponytail](https://github.com/DietrichGebert/ponytail)** (the ladder only, in User Rules): reuse existing code, the platform, or an installed dependency before writing new code. Never cut trust-boundary validation, data-loss handling, security, or accessibility to shorten a diff. When the project already has tests, that new logic leaves one small test.
-- Still **not** installed: ponytail hooks and `/ponytail` commands. Those inject a second always-on ruleset.
-- **Re-install + re-paste User Rules** required (`install.ps1 -Force`).
-
-### v0.3.3
-- **Submission is opt-in only** — no auto-bootstrap on non-trivial tasks; prefer inline why-comments. Enable via `/submission-init` or an explicit ask for submission/handover docs.
-- **Re-install + re-paste User Rules** required (`install.ps1 -Force`).
-
-### v0.3.2
-- **Light absorb from [mattpocock/skills](https://github.com/mattpocock/skills)** (ideas only): optional `/grill` alignment, optional `CONTEXT.md` shared language, richer debug loop (minimise / instrument / regression).
-- Still **not** absorbed: mandatory TDD, triage/wayfinder/issue-tracker suites, full skills.sh vendoring.
-- **Re-install + re-paste User Rules** required after upgrade (`install.ps1 -Force`).
-
-### v0.3.1
-- **Light absorb from [superpowers](https://github.com/obra/superpowers)-style process** (ideas only — not a fork): optional design check, workflow-scale task breakdown + step self-check, systematic debugging, `/debug`.
-- Still **not** absorbed: mandatory TDD-always, default multi-hour subagent runs, per-task git worktrees.
-- **Re-install + re-paste User Rules** required after upgrade (`install.ps1 -Force`).
-
-### v0.3.0
-- **Major: global Cursor settings package** — single `payload/` originals tree; removed `init.ps1`, `/prime-init`, `home/`, and `templates/` stubs.
-- Deploy story only: clone → `install.ps1` → paste User Rules (all projects on the machine).
-- **Submission + Maintainability** cover interview write-ups; no separate CoderPad guide or in-pad rule pack.
-- Standalone product narrative (no kiro-prime attribution).
-
-### v0.2.5
-- **User Rules merge** — Coding Behavior + Maintainability in one paste.
-- **Submission auto-bootstrap** + `/submission-init`.
-
-### v0.2.4
-- **Submission trio** for assessments; removed in-pad rule pack.
-
-### v0.2.3
-- **Maintainability** + `/handoff`; greenfield pattern grounding.
-
-### v0.2.2
-- **Light loop** + `/loop` + hard verifier.
-
-### v0.2.1
-- **Stricter task class** — any file edit is non-trivial.
-
-### v0.2.0
-- Discipline loop, `/verify`, enhanced `/plan`, optional hooks.
 
 ## Requirements
 
 - Windows 10 / 11
 - PowerShell 5.1+ (built-in)
 - Git
+- Node.js with `npx` on PATH (the installer fails if it cannot install the security-audit skill)
 - Cursor installed
+- macOS / Linux: no installer is shipped yet (`install.ps1` is Windows-only; see [AGENTS.md](AGENTS.md) to port it)
 
 ## Install
 
@@ -156,7 +115,7 @@ cd $env:USERPROFILE\cursor-prime
 powershell -ExecutionPolicy Bypass -File .\install.ps1
 ```
 
-This installs global slash commands, the global gitignore, and a best-effort `~/.cursor/rules/behavior.mdc`. It **copies User Rules text to your clipboard** (backup: `~/.cursor-prime-user-rules.txt`).
+This installs global slash commands, the global gitignore, and a best-effort `~/.cursor/rules/behavior.mdc`. It **copies User Rules text to your clipboard** (backup: `~/.cursor-prime-user-rules.txt`). If the security-audit skill is missing, the installer adds it. The skill runs only when you ask for a security audit, and uninstall leaves it in place.
 
 Reinstall: `.\install.ps1 -Force`  
 Optional hooks: `.\install.ps1 -Force -WithHooks`
@@ -208,7 +167,7 @@ git pull
 .\install.ps1 -Force
 ```
 
-Re-paste User Rules when the rules text changed. **v0.3.5** leaves that text as in v0.3.4 and ensures `~/.agents/skills/security-audit/SKILL.md`.
+Re-paste User Rules when the rules text changed. **v0.3.6** changes that text. Re-paste from the clipboard or `~/.cursor-prime-user-rules.txt`.
 
 ## Uninstall
 
@@ -228,6 +187,61 @@ Removes manifest-listed files and restores `core.excludesfile`. It leaves `~/.ag
 ## Adapt for other tools / OSes
 
 See [AGENTS.md](AGENTS.md).
+
+## Changelog
+
+### v0.3.6
+- **User Rules wording.** The paste no longer says the rules are “always on for this project,” and it no longer says cursor-prime scaffolds projects. Submission templates are read from `$env:USERPROFILE\cursor-prime`. If that path is missing, the agent asks where the clone lives.
+- **Re-install + re-paste User Rules** required (`install.ps1 -Force`). Copy from the clipboard or `~/.cursor-prime-user-rules.txt`.
+
+### v0.3.5
+- **Light install of [cloudflare/security-audit-skill](https://github.com/cloudflare/security-audit-skill)** — `install.ps1` runs `npx --yes skills add https://github.com/cloudflare/security-audit-skill --skill security-audit --global --agent cursor --yes --copy` when the skill is missing. The CLI writes `~/.agents/skills/security-audit/`; `~/.cursor/skills/security-audit/SKILL.md` also counts as present. It does not run an audit, and the skill is not copied into `payload/`. `uninstall.ps1` does not remove it. `npx` failure fails the install.
+- **Re-install** required (`install.ps1 -Force`). User Rules text is unchanged from v0.3.4, so no re-paste.
+
+### v0.3.4
+- **Light absorb from [ponytail](https://github.com/DietrichGebert/ponytail)** (the ladder only, in User Rules): reuse existing code, the platform, or an installed dependency before writing new code. Never cut trust-boundary validation, data-loss handling, security, or accessibility to shorten a diff. When the project already has tests, that new logic leaves one small test.
+- Still **not** installed: ponytail hooks and `/ponytail` commands. Those inject a second always-on ruleset.
+- **Re-install + re-paste User Rules** required (`install.ps1 -Force`).
+
+### v0.3.3
+- **Submission is opt-in only** — no auto-bootstrap on non-trivial tasks; prefer inline why-comments. Enable via `/submission-init` or an explicit ask for submission/handover docs.
+- **Re-install + re-paste User Rules** required (`install.ps1 -Force`).
+
+### v0.3.2
+- **Light absorb from [mattpocock/skills](https://github.com/mattpocock/skills)** (ideas only): optional `/grill` alignment, optional `CONTEXT.md` shared language, richer debug loop (minimise / instrument / regression).
+- Still **not** absorbed: mandatory TDD, triage/wayfinder/issue-tracker suites, full skills.sh vendoring.
+- **Re-install + re-paste User Rules** required after upgrade (`install.ps1 -Force`).
+- **History note:** v0.3.2 was not a separate commit. Grill and `CONTEXT.md` shipped in the v0.3.3 commit.
+
+### v0.3.1
+- **Light absorb from [superpowers](https://github.com/obra/superpowers)-style process** (ideas only — not a fork): optional design check, workflow-scale task breakdown + step self-check, systematic debugging, `/debug`.
+- Still **not** absorbed: mandatory TDD-always, default multi-hour subagent runs, per-task git worktrees.
+- **Re-install + re-paste User Rules** required after upgrade (`install.ps1 -Force`).
+
+### v0.3.0
+- **Major: global Cursor settings package** — single `payload/` originals tree; removed `init.ps1`, `/prime-init`, `home/`, and `templates/` stubs.
+- Deploy story only: clone → `install.ps1` → paste User Rules (all projects on the machine).
+- **Submission + Maintainability** cover interview write-ups; no separate CoderPad guide or in-pad rule pack.
+- Standalone product narrative (no kiro-prime attribution).
+
+### v0.2.5
+- **User Rules merge** — Coding Behavior + Maintainability in one paste.
+- **Submission auto-bootstrap** + `/submission-init`.
+
+### v0.2.4
+- **Submission trio** for assessments; removed in-pad rule pack.
+
+### v0.2.3
+- **Maintainability** + `/handoff`; greenfield pattern grounding.
+
+### v0.2.2
+- **Light loop** + `/loop` + hard verifier.
+
+### v0.2.1
+- **Stricter task class** — any file edit is non-trivial.
+
+### v0.2.0
+- Discipline loop, `/verify`, enhanced `/plan`, optional hooks.
 
 ## License
 

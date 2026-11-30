@@ -14,6 +14,9 @@
     Does not clear Cursor Settings -> User Rules (no file API); remove that
     paste manually if you want a full reset.
 
+    Does not remove the Cloudflare security-audit skill. Uninstall leaves
+    ~/.agents/skills/security-audit/ in place (it is not listed in the manifest).
+
 .PARAMETER RestoreBackups
     For each removed file, if a .bak.<timestamp> exists from install,
     rename it back into place.

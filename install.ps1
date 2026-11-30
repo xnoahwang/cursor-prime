@@ -193,7 +193,7 @@ if ($securityAuditSkill) {
 
 $manifest = [pscustomobject]@{
     name         = 'cursor-prime'
-    version      = '0.3.5'
+    version      = '0.3.6'
     installed_at = (Get-Date).ToString('o')
     with_hooks   = [bool]$WithHooks
     files        = $installedFiles
