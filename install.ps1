@@ -13,7 +13,7 @@
     Builds paste-ready User Rules (Coding Behavior + Maintainability) from
     payload\behavior.mdc and payload\maintainability.mdc onto the clipboard
     and ~/.cursor-prime-user-rules.txt. Cursor has no file API for User Rules —
-    paste once into Settings -> Rules -> User Rules; then every project inherits them.
+    paste once into Customize -> Rules -> User (+ New); then every project inherits them.
 
     If the global security-audit skill is missing, installs it with npx. The skills
     CLI writes that copy to ~/.agents/skills/security-audit (Cursor loads this for
@@ -121,13 +121,6 @@ foreach ($f in $Files) {
     Install-FilePair -SrcRel $f.Src -DstAbs $f.Dst -InstalledList ([ref]$installedFiles)
 }
 
-# Drop retired per-project init command if a previous install left it behind
-$obsoletePrimeInit = Join-Path $HomeDir '.cursor\commands\prime-init.md'
-if (Test-Path $obsoletePrimeInit) {
-    Remove-Item $obsoletePrimeInit -Force
-    Log "Removed obsolete: $obsoletePrimeInit"
-}
-
 $prevExcludes = git config --global --get core.excludesfile 2>$null
 if (-not $prevExcludes) { $prevExcludes = $null }
 
@@ -193,7 +186,7 @@ if ($securityAuditSkill) {
 
 $manifest = [pscustomobject]@{
     name         = 'cursor-prime'
-    version      = '0.3.6'
+    version      = '0.3.7'
     installed_at = (Get-Date).ToString('o')
     with_hooks   = [bool]$WithHooks
     files        = $installedFiles
@@ -218,11 +211,11 @@ Write-Host ""
 Warn "ONE manual step makes the rules global + automatic (Cursor has no file API for User Rules):"
 if ($clipOk) {
     Warn "  User Rules text (Behavior + Maintainability) is ALREADY ON YOUR CLIPBOARD."
-    Warn "  1) Open Cursor Settings -> Rules -> User Rules"
-    Warn "  2) Click the box, press Ctrl+V, then save."
+    Warn "  1) Open Customize -> Rules"
+    Warn "  2) Click + New under User, press Ctrl+V, then Save."
     Warn "  Done once = applies to every project, including new ones. (Backup: $userRulesFile)"
 } else {
-    Warn "  Open this file and copy all of it, then paste into Settings -> Rules -> User Rules:"
+    Warn "  Open this file and copy all of it, then paste into Customize -> Rules -> User (+ New):"
     Warn "  $userRulesFile"
 }
 Log "Done."

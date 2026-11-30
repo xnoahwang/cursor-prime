@@ -6,17 +6,14 @@ Copy this folder into a project as **`submission/`**, then fill the three files 
 |---|------|------|
 | 1 | `1. Handover.md` | Newcomer map — run, architecture, **What We Changed**, where to edit, verify |
 | 2 | `2. Reflection.md` | Judgment — thought process, hard/easy, **abandoned approaches**, Iteration Log |
-| 3 | `3. Appendix.md` | Process — workflow notes, **changed-files-only** paste-back list with what changed |
-
-**Timed assessment:** `meta-instruction.md` is a local-only playbook (a Chinese step conductor). It is not in this clone. If you keep one under a gitignored `coderpad/` folder, copy that file to the project root yourself, then ask the agent to read it and guide in Chinese, one step at a time.
+| 3 | `3. Appendix.md` | Process — workflow notes and the changed-files list |
 
 Auto-created: **no** (opt-in only). Use `/submission-init` or explicitly ask for submission/handover docs.
 
 ## Copy steps
 
 ```powershell
-# from the assessment project root
-# meta-instruction.md is local-only and is not in this clone. Copy your own if you have one.
+# from the project root
 $Prime = "$env:USERPROFILE\cursor-prime"
 # If $Prime is missing, ask the user where the clone lives. Do not guess a machine-specific path.
 New-Item -ItemType Directory -Force submission | Out-Null
@@ -35,4 +32,4 @@ You can copy `submission/` later when the agent scaffolds it.
 
 ## Grow as you work
 
-All three files grow during the task. Keep Reflection **Iteration Log** (v1 MVP → later waves) updated after every verified wave. Log rejected approaches as soon as you switch. Security: deliver if the prompt requires it; otherwise note “considered” in §8.1. Performance: think always; ship small proven opts; defer big speculative work to §8.2. **Paste-back:** only changed files + `submission/`; Appendix/Handover must state **what specifically changed** (not path alone); keep inline why-comments. Exclude `meta-instruction.md`.
+All three files grow during the task. Keep Reflection **Iteration Log** (v1 MVP → later waves) updated after every verified wave. Log rejected approaches as soon as you switch. Security: deliver if the task requires it; otherwise note “considered” in §8.1. Performance: think always; ship small proven opts; defer big speculative work to §8.2. Changed files: list only what changed, and state **what specifically changed** (not the path alone). Keep inline why-comments.

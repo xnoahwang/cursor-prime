@@ -16,7 +16,7 @@ Apply the matching tier; do not over-document trivial work.
 | **A — Trivial** | Read-only Q&A, or single-line typo in one known place | No extra docs |
 | **B — Edit existing** | Change files that already exist; no new public API | Surgical only; update docs **only** if behavior/layout/conventions changed and that update is on the pre-flight list |
 | **C — New surface** | New file, new module, or new public function/CLI/endpoint | Full checklist below for everything you add |
-| **D — Milestone / `/handoff` / assessment** | User ran `/handoff`, interview/CoderPad deliverable, or explicit ship/hand off | Full checklist + refresh `README.md` / `AGENTS.md` / `@project` as needed. **`submission/` trio only if** the user explicitly asked for those docs or ran `/submission-init` |
+| **D — Milestone / `/handoff`** | User ran `/handoff`, or explicit ship / hand off | Full checklist + refresh `README.md` / `AGENTS.md` / `@project` as needed. **`submission/` trio only if** the user explicitly asked for those docs or ran `/submission-init` |
 
 **Not scope creep:** For tier C/D, module headers, public API docs, and entry docs (`README.md`, `AGENTS.md`) are part of the deliverable — even if the user only named the feature.
 

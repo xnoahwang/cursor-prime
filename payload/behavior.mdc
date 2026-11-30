@@ -200,7 +200,7 @@ When pausing a non-trivial task, update `progress.md` **Handoff** (plan status, 
 - Prefer conventions already in the repo; if none exist (greenfield), establish them and write them into `AGENTS.md` (and `@project` when the stack is fixed) — do not leave an undocumented one-off style.
 
 ## Persistence (global settings package — no per-project install)
-- **Global User Rules** (from `install.ps1`) include **Coding Behavior + Maintainability** so every project gets Plan Gate, Karpathy discipline, and handoff comment/layout standards after one paste into Cursor Settings.
+- **Global User Rules** (from `install.ps1`) include **Coding Behavior + Maintainability** so every project gets Plan Gate, Karpathy discipline, and handoff comment/layout standards after one paste into Customize → Rules → User.
 - `progress.md` is the working log. If it does not exist, create it at the project root the first time you complete a milestone, using this structure: Current Focus / Completed / Next Steps / Known Issues / Handoff. Update it after each milestone or before pausing a task.
 - `.cursor/rules/project.mdc` holds project context (tech stack, key paths, commands, verify commands, optional protected paths). Create or update it once stack decisions are finalized — don't create an empty placeholder preemptively.
 - `AGENTS.md` / `README.md` are the successor entry points; keep them truthful when you add run paths, layout, or verify steps.
@@ -224,4 +224,4 @@ When enabled:
 2. Grow the three docs during the task; English body; Title Case headings.
 3. List `submission/*` on the pre-flight file list when creating or editing them.
 
-If submission is not enabled for the task, note that in plan **Out of scope** when relevant (e.g. interview pad with docs optional).
+If submission is not enabled for the task, note that in plan **Out of scope** when relevant.

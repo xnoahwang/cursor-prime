@@ -18,7 +18,7 @@ Inspired by composable “grill” practice; keep it light and under credit guar
 
 - If implementation is next: output a normal `<plan>` with `Design notes: grilled: <one-line>` and wait for literal `GO`.
 - If the user only wanted alignment: stop after the summary (no edits).
-- Optional docs: if new terms matter and the user agrees (or the project already uses it), plan an update to root `CONTEXT.md` (glossary) — list it on the pre-flight file list. Do not create `CONTEXT.md` by default for assessment / one-off pads.
+- Optional docs: if new terms matter and the user agrees (or the project already uses it), plan an update to root `CONTEXT.md` (glossary) — list it on the pre-flight file list. Do not create `CONTEXT.md` by default for a one-off task.
 
 ## Do not
 

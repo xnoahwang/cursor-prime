@@ -9,6 +9,5 @@ Thumbs.db
 # Accidental working log in this clone
 progress.md
 
-# Local assessment scratch (pad copies / worktrees — do not commit)
-coderpad/
+# Local scratch — do not commit
 test/

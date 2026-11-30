@@ -1,6 +1,10 @@
 ﻿# cursor-prime
 
-A **global Cursor settings package**: Karpathy-derived coding rules, a strict Plan Gate, slash commands, and a global `.gitignore`. Install once on a machine; paste User Rules once; every project inherits them. When the Cloudflare security-audit skill is missing, `install.ps1` installs it. It runs only when you ask for a security audit, and uninstall leaves it in place.
+Most AI coding assistants start by editing files. On a non-trivial task, this package starts with a plan, waits for a literal `GO`, and finishes with a Delta Report that shows what changed.
+
+It is a **global Cursor settings package**: a Plan Gate, coding rules, slash commands, and a global `.gitignore`. Install once on a machine, paste User Rules once, and every project follows them. The installer does not turn the rules on by itself. The paste does.
+
+The coding rules start from Andrej Karpathy's LLM coding guidance. Later versions kept only the pieces that fit from other skill repos. When the Cloudflare security-audit skill is missing, `install.ps1` installs it. It runs only when you ask for a security audit, and uninstall leaves it in place. See [Karpathy is the starting point](#karpathy-is-the-starting-point).
 
 ## Quickstart
 
@@ -15,8 +19,8 @@ A **global Cursor settings package**: Karpathy-derived coding rules, a strict Pl
 - **Honest reporting, not blind trust.** Every non-trivial task ends with a Delta Report (files changed, anything outside plan, verify output) so you can spot drift without reading every diff.
 - **Handoff-ready by default.** User Rules include maintainability standards so new code is documented for the next human and the next AI — tiered so one-line fixes stay cheap.
 - **Light loop discipline.** After `GO`, fix-and-retry with a hard verifier (test/lint/build), iteration cap, and `/loop` — session-only, not overnight automation.
-- **Karpathy discipline, automated.** Surgical changes, simplicity first, verifiable goals, terse output. No "Great! Let me also refactor this for you" sprawl.
-- **One machine setup.** Clone → `install.ps1` → paste into Settings → User Rules. No per-project init.
+- **Surgical changes, not drive-by refactors.** Simplicity first, verifiable goals, terse output. No "Great! Let me also refactor this for you" sprawl.
+- **One machine setup.** Clone → `install.ps1` → paste into Customize → Rules → User. Every project uses that paste.
 - **Submission-ready (opt-in).** Templates for Handover / Reflection / Appendix live under `payload/submission/`. **Not** auto-created; use `/submission-init` or ask explicitly. Day-to-day: prefer **inline why-comments**.
 - **Uninstall.** `uninstall.ps1` removes the files it listed in the manifest and restores `core.excludesfile`. Clear the User Rules paste yourself for a full rules reset. The Cloudflare security-audit skill stays; it is not in the manifest.
 
@@ -42,13 +46,13 @@ Cursor has **no reliable global rules file** — that's a [known limitation](htt
 
 | Mechanism | Scope | Set by | Reliability |
 |---|---|---|---|
-| User Rules (Settings → Rules) | global | manual paste | ✅ reliable (no file API) |
+| User Rules (Customize → Rules → User) | global | manual paste | ✅ reliable (no file API) |
 | Global slash commands `~/.cursor/commands/*.md` | global | `install.ps1` | ✅ reliable |
 | `~/.cursor/rules/behavior.mdc` | global | `install.ps1` (best-effort) | ⚠️ version-dependent |
 | `~/.gitignore_global` | global | `install.ps1` | ✅ reliable |
 | Security audit skill `~/.agents/skills/security-audit/` | global | `install.ps1` via `npx` when missing | ✅ on demand (does not run an audit by itself) |
 
-**Recommended setup:** `git clone` → run `install.ps1` once → paste into **Settings → Rules → User Rules** (clipboard + `~/.cursor-prime-user-rules.txt`). That paste is **Coding Behavior + Maintainability**. The installer also ensures the global security-audit skill. Optional: `/submission-init` when you explicitly want the Handover / Reflection / Appendix trio.
+**Recommended setup:** `git clone` → run `install.ps1` once → paste into **Customize → Rules → User** (+ New; clipboard + `~/.cursor-prime-user-rules.txt`). That paste is **Coding Behavior + Maintainability**. The installer also ensures the global security-audit skill. Optional: `/submission-init` when you explicitly want the Handover / Reflection / Appendix trio.
 
 ## What it does
 
@@ -81,10 +85,27 @@ After setup you get:
 - **`/grill`** — alignment grilling before planning; optional `CONTEXT.md` terms.
 - **`/handoff`** — raise the bar to tier D: public API docs, module headers, truthful `AGENTS.md` / `README` / `@project`.
 - **`/delta`** — produce a Delta Report for work just done.
-- **`/submission-init`** — **opt-in** scaffold for `submission/` Handover / Reflection / Appendix (off by default). A timed-pad playbook (`coderpad/meta-instruction.md`, a Chinese step conductor) is local-only and is not in this clone.
+- **`/submission-init`** — **opt-in** scaffold for `submission/` Handover / Reflection / Appendix (off by default).
 - **Security audit skill** — from [cloudflare/security-audit-skill](https://github.com/cloudflare/security-audit-skill). `install.ps1` runs `npx` when both `~/.agents/skills/security-audit/SKILL.md` and `~/.cursor/skills/security-audit/SKILL.md` are missing. The CLI writes the first path; Cursor loads it for every local project. Ask for a security audit to run it. The installer does not audit the repo, and `payload/` does not contain the skill.
 - **Optional hooks** — `-WithHooks` on install asks before destructive shell commands (off by default).
 - **Global gitignore** — `__pycache__`, `node_modules`, `.venv`, IDE/OS noise, Cursor caches.
+
+## Karpathy is the starting point
+
+The base is Andrej Karpathy's LLM coding guidance: surgical changes, simplicity first, and verifiable goals. Later versions screened other skill repos and kept only what fit. Those repos were not vendored. The [changelog](#changelog) records each version.
+
+**Kept**
+
+- [ponytail](https://github.com/DietrichGebert/ponytail) — the least-new-code ladder only.
+- [mattpocock/skills](https://github.com/mattpocock/skills) — ideas only: optional `/grill`, optional `CONTEXT.md`, and a richer debug loop.
+- [obra/superpowers](https://github.com/obra/superpowers) — ideas only: optional design check, workflow-scale task breakdown, systematic debugging, and `/debug`.
+- [cloudflare/security-audit-skill](https://github.com/cloudflare/security-audit-skill) — `npx` install when the skill is missing. It runs only when you ask. Uninstall leaves it.
+
+**Left out**
+
+- ponytail hooks and `/ponytail` commands.
+- mandatory TDD, the triage, wayfinder, and issue-tracker suites, and full skills.sh vendoring.
+- default multi-hour subagent runs and per-task git worktrees.
 
 ## Requirements
 
@@ -120,7 +141,7 @@ This installs global slash commands, the global gitignore, and a best-effort `~/
 Reinstall: `.\install.ps1 -Force`  
 Optional hooks: `.\install.ps1 -Force -WithHooks`
 
-> **The single manual step:** paste into Settings → Rules → User Rules. Cursor has no file/API for User Rules. ~10 seconds, once per machine.
+> **The single manual step:** open Customize → Rules, click **+ New** under User, paste, and Save. Cursor has no file/API for User Rules. ~10 seconds, once per machine.
 
 ## Testing
 
@@ -167,7 +188,7 @@ git pull
 .\install.ps1 -Force
 ```
 
-Re-paste User Rules when the rules text changed. **v0.3.6** changes that text. Re-paste from the clipboard or `~/.cursor-prime-user-rules.txt`.
+Re-paste User Rules when the rules text changed. **v0.3.7** changes that text. Re-paste from the clipboard or `~/.cursor-prime-user-rules.txt`.
 
 ## Uninstall
 
@@ -176,7 +197,7 @@ cd $env:USERPROFILE\cursor-prime
 .\uninstall.ps1
 ```
 
-Removes manifest-listed files and restores `core.excludesfile`. It leaves `~/.agents/skills/security-audit/` in place. Clear User Rules in Settings manually if desired. `-RestoreBackups` restores install-time backups.
+Removes manifest-listed files and restores `core.excludesfile`. It leaves `~/.agents/skills/security-audit/` in place. Clear the User rule under Customize → Rules manually if desired. `-RestoreBackups` restores install-time backups.
 
 ## Safety
 
@@ -189,6 +210,12 @@ Removes manifest-listed files and restores `core.excludesfile`. It leaves `~/.ag
 See [AGENTS.md](AGENTS.md).
 
 ## Changelog
+
+### v0.3.7
+- **README.** The opening says a non-trivial task starts with a plan, waits for `GO`, and ends with a Delta Report, and that the User Rules paste is what turns the rules on. "Karpathy is the starting point" lists what later versions kept and left out.
+- **Paste path.** README, AGENTS.md, `install.ps1`, `uninstall.ps1`, and the persistence line in `behavior.mdc` now say Customize → Rules → User (+ New). The handoff tier is `/handoff` or an explicit hand-off.
+- **Docs.** Installer and agent instructions describe only the files this package ships. Submission templates are a handover, a reflection, and process notes.
+- **Re-install + re-paste User Rules** required (`install.ps1 -Force`). Copy from the clipboard or `~/.cursor-prime-user-rules.txt`.
 
 ### v0.3.6
 - **User Rules wording.** The paste no longer says the rules are “always on for this project,” and it no longer says cursor-prime scaffolds projects. Submission templates are read from `$env:USERPROFILE\cursor-prime`. If that path is missing, the agent asks where the clone lives.
@@ -219,17 +246,16 @@ See [AGENTS.md](AGENTS.md).
 - **Re-install + re-paste User Rules** required after upgrade (`install.ps1 -Force`).
 
 ### v0.3.0
-- **Major: global Cursor settings package** — single `payload/` originals tree; removed `init.ps1`, `/prime-init`, `home/`, and `templates/` stubs.
+- **Major: global Cursor settings package** — single `payload/` originals tree.
 - Deploy story only: clone → `install.ps1` → paste User Rules (all projects on the machine).
-- **Submission + Maintainability** cover interview write-ups; no separate CoderPad guide or in-pad rule pack.
-- Standalone product narrative (no kiro-prime attribution).
+- **Submission + Maintainability** cover interview write-ups.
 
 ### v0.2.5
 - **User Rules merge** — Coding Behavior + Maintainability in one paste.
 - **Submission auto-bootstrap** + `/submission-init`.
 
 ### v0.2.4
-- **Submission trio** for assessments; removed in-pad rule pack.
+- **Submission trio** for assessments.
 
 ### v0.2.3
 - **Maintainability** + `/handoff`; greenfield pattern grounding.

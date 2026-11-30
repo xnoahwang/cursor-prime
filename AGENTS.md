@@ -20,24 +20,21 @@ When the user says something like *"read AGENTS.md and install cursor-prime"*, d
    - Installed global slash commands `/plan`, `/delta`, `/verify`, `/loop`, `/handoff`, `/debug`, `/grill`, `/submission-init` into `~/.cursor/commands/`.
    - Wrote `~/.gitignore_global` and set `git config --global core.excludesfile`.
    - Wrote a best-effort `~/.cursor/rules/behavior.mdc` (global; loading is version-dependent — do NOT rely on it).
-   - Wrote a paste-ready `~/.cursor-prime-user-rules.txt` (**Coding Behavior + Maintainability**, v0.3.6) and copied the rule text to the clipboard.
-   - Wrote the manifest `~/.cursor-prime-manifest.json` (version 0.3.6).
+   - Wrote a paste-ready `~/.cursor-prime-user-rules.txt` (**Coding Behavior + Maintainability**, v0.3.7) and copied the rule text to the clipboard.
+   - Wrote the manifest `~/.cursor-prime-manifest.json` (version 0.3.7).
    - If neither `~/.agents/skills/security-audit/SKILL.md` nor `~/.cursor/skills/security-audit/SKILL.md` existed, installed the global security-audit skill with `npx` (`--global --agent cursor --copy`). The CLI writes `~/.agents/skills/security-audit/`, which Cursor loads for every local project. A failure here fails the install. `uninstall.ps1` does not remove this skill.
    - Optional: with `-WithHooks`, installed `~/.cursor/hooks.json` and guard script.
-   - Removed obsolete `~/.cursor/commands/prime-init.md` if present (per-project init retired).
 
-4. **Verify.** Confirm `~/.cursor/commands/plan.md`, `delta.md`, `verify.md`, `loop.md`, `handoff.md`, `debug.md`, `grill.md`, `submission-init.md`, and `~/.cursor-prime-manifest.json` exist. Confirm `~/.agents/skills/security-audit/SKILL.md` or `~/.cursor/skills/security-audit/SKILL.md` exists. Report PASS/FAIL with the real paths checked. Confirm `prime-init.md` is absent. The manifest version is **0.3.6**.
+4. **Verify.** Confirm `~/.cursor/commands/plan.md`, `delta.md`, `verify.md`, `loop.md`, `handoff.md`, `debug.md`, `grill.md`, `submission-init.md`, and `~/.cursor-prime-manifest.json` exist. Confirm `~/.agents/skills/security-audit/SKILL.md` or `~/.cursor/skills/security-audit/SKILL.md` exists. Report PASS/FAIL with the real paths checked. The manifest version is **0.3.7**.
 
 5. **Surface the ONE manual step — this is mandatory and you CANNOT do it for the user** (Cursor has no file/API write for User Rules). End your response with this as the single, highlighted action item:
-   > **One manual step left.** The rules text is already on your clipboard (backup at `~/.cursor-prime-user-rules.txt`). Open **Cursor → Settings → Rules → User Rules**, click the box, press **Ctrl+V** (Cmd+V on macOS), and **Save**. Do this once and Plan Gate **plus Maintainability** apply automatically to every project, including new ones.
+   > **One manual step left.** The rules text is already on your clipboard (backup at `~/.cursor-prime-user-rules.txt`). Open **Customize → Rules**, click **+ New** under User, press **Ctrl+V** (Cmd+V on macOS), and **Save**. Do this once and Plan Gate **plus Maintainability** apply automatically to every project, including new ones.
 
    If the clipboard may have been cleared (e.g. you ran the installer in a non-interactive shell), read `~/.cursor-prime-user-rules.txt` and show its contents so the user can copy it directly.
 
 6. **(Optional) Mention submission.** `submission/` is **opt-in only** (not auto-created). User can run `/submission-init` or explicitly ask for handover/reflection/appendix docs. Default is inline why-comments.
 
 **Do NOT** claim the install alone makes the rules globally automatic. The User Rules paste in step 5 is required for Plan Gate, Least new code, and Maintainability. Without that paste, the slash commands, gitignore, and (once `npx` succeeded) the security-audit skill are what is active.
-
-**Do NOT** run or recommend `init.ps1` / `/prime-init` — they were removed. This package is global-only.
 
 ## What this repo is
 
@@ -56,7 +53,7 @@ Cursor has **no reliable global rules file** (`~/.cursor/rules/` is a known, ver
 
 | Mechanism | Path | Scope | Notes |
 |---|---|---|---|
-| User Rules | Cursor Settings → Rules | global | plain text; **no file API** — paste once |
+| User Rules | Customize → Rules → User | global | plain text; **no file API** — paste once |
 | Global commands | `~/.cursor/commands/*.md` | global | filename = `/command`. Reliable. |
 | Best-effort rule file | `~/.cursor/rules/behavior.mdc` | global | version-dependent — do not rely on it |
 | Global gitignore | `~/.gitignore_global` | global | via `core.excludesfile` |
@@ -98,8 +95,8 @@ Manifest stays `~/.cursor-prime-manifest.json` with the same shape. `git config 
 
 ## Verify
 
-- Run `install.ps1`; confirm `~/.cursor/commands/*.md` (including `debug.md`, `grill.md`, `submission-init.md`, **not** `prime-init.md`) exist, `~/.agents/skills/security-audit/SKILL.md` (or `~/.cursor/skills/security-audit/SKILL.md`) exists, and the manifest is version **0.3.6**. A second install skips the `npx` download when either skill file is already present.
-- Confirm this repo has a single originals tree: `payload/` (no `home/`, no `templates/`, no `init.ps1`).
+- Run `install.ps1`; confirm `~/.cursor/commands/*.md` (including `debug.md`, `grill.md`, `submission-init.md`) exist, `~/.agents/skills/security-audit/SKILL.md` (or `~/.cursor/skills/security-audit/SKILL.md`) exists, and the manifest is version **0.3.7**. A second install skips the `npx` download when either skill file is already present.
+- Confirm this repo has a single originals tree: `payload/`.
 - Open a Cursor chat after User Rules paste; ask for a non-trivial task; confirm `<plan>` and wait for `GO`.
 - Confirm `/loop`, `/handoff`, `/debug`, and `/grill` appear; `submission/` is **not** auto-created unless `/submission-init` or an explicit ask.
 
@@ -109,7 +106,6 @@ Manifest stays `~/.cursor-prime-manifest.json` with the same shape. `git config 
 - Do **not** remove the manifest mechanism — it keeps the install cleanly uninstallable.
 - Do **not** add network calls, telemetry, or analytics. The one exception is `install.ps1`: when the global security-audit skill is missing from both `~/.agents/skills/` and `~/.cursor/skills/`, it runs `npx` to install that skill.
 - Do **not** change licensing without an explicit request.
-- Do **not** reintroduce per-project `init.ps1` unless the product model changes.
 - Do **not** install ponytail hooks or `/ponytail` commands. The ladder is already in User Rules.
 
 ## Repo structure
@@ -120,9 +116,8 @@ install.ps1 / uninstall.ps1
 README.md / AGENTS.md / LICENSE
 ```
 
-Local-only (gitignored): `coderpad/` may hold personal assessment helpers such as `meta-instruction.md` — not part of the published package.
 ## Out of scope
 
 - Auto-writing Cursor User Rules (no file API; pasted manually).
-- Per-project rule scaffolding (`init` retired).
+- Per-project rule scaffolding.
 - Web UI, telemetry, remote config.

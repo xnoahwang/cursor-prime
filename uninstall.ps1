@@ -11,7 +11,7 @@
     Backups created at install time are NOT touched unless -RestoreBackups
     is passed.
 
-    Does not clear Cursor Settings -> User Rules (no file API); remove that
+    Does not clear Customize -> Rules -> User (no file API); remove that
     paste manually if you want a full reset.
 
     Does not remove the Cloudflare security-audit skill. Uninstall leaves
