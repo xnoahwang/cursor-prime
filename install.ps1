@@ -16,8 +16,9 @@
 
     Also writes ~/.cursor-prime-user-rules.txt, a backup of the rule text. The
     plugin loads the rules, so an older rule pasted into Customize -> Rules ->
-    User must be deleted or the rules load twice. Reload the window after
-    install. Until that reload, the plugin rules are not in effect. The wish
+    User must be deleted or the rules load twice. After install, run
+    Developer: Reload Window and open a new chat. Until that reload, the
+    plugin rules are not in effect. A chat already open does not gain them. The wish
     skill is copied from payload\plugin\skills\wish\SKILL.md. It is not
     generated from payload\commands, and it does not rewrite a project.
 
@@ -368,6 +369,8 @@ if ($WithHooks) {
     Warn "Hooks not installed (default). Use -WithHooks to add destructive-command guard."
 }
 Write-Host ""
+Warn "Run Developer: Reload Window, then open a new chat."
+Warn "This window still has the old plugin list. A chat already open does not gain the rules."
 Warn "If you pasted a cursor-prime User Rule before, delete it (Customize -> Rules -> User)."
 Warn "The plugin now loads the rules in every project. A pasted copy would load them twice."
 Warn "Backup of the rule text: $userRulesFile"

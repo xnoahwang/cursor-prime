@@ -28,7 +28,7 @@ When the user says something like *"read AGENTS.md and install cursor-prime"*, d
 4. **Verify.** Confirm `~/.cursor/plugins/local/cursor-prime/rules/behavior.mdc`, `skills/plan/SKILL.md`, `delta`, `verify`, `iterate`, `handoff`, `debug`, `grill`, `submission-init`, and `~/.cursor-prime-manifest.json` exist. Also confirm `skills/wish/SKILL.md` exists. Confirm `~/.agents/skills/security-audit/SKILL.md` or `~/.cursor/skills/security-audit/SKILL.md` exists. Report PASS/FAIL with the real paths checked. The manifest version is **0.4.1**.
 
 5. **Surface the ONE manual step — this is mandatory and you CANNOT do it for the user.** End your response with this as the single, highlighted action item:
-   > **One manual step left.** If a cursor-prime rule is pasted under **Customize → Rules → User**, delete it. The plugin now loads the rules, so a pasted copy would load them twice. Then run **Developer: Reload Window**.
+   > **One manual step left.** Run **Developer: Reload Window**, then open a new chat. The window that ran the installer still has the old plugin list. A chat already open does not gain the rules. If a cursor-prime rule is pasted under **Customize → Rules → User**, delete it, or the rules load twice.
 
 6. **(Optional) Mention submission.** `submission/` is **opt-in only** (not auto-created). User can run `/submission-init` or explicitly ask for handover/reflection/appendix docs. Default is inline why-comments.
 
@@ -40,10 +40,14 @@ A **global Cursor settings package**. One install on a machine: a local plugin (
 
 Canonical originals live only under `payload/`. The security-audit skill is not vendored there; `install.ps1` fetches it.
 
-Two outside sources, and only these parts:
+Outside sources. Keep only these parts. Do not vendor the rest.
 
-- **[ponytail](https://github.com/DietrichGebert/ponytail)** — the Least new code ladder in `payload/behavior.mdc` (and therefore in the plugin rule). Do **not** install its Cursor hooks or `/ponytail` commands.
-- **[cloudflare/security-audit-skill](https://github.com/cloudflare/security-audit-skill)** — global skill via `npx` into `~/.agents/skills/security-audit/`. `~/.cursor/skills/security-audit/SKILL.md` also counts as already installed. It runs when someone asks for a security audit. `uninstall.ps1` does not remove it.
+- **Karpathy** — the base of the discipline rules: surgical changes, simplicity first, verifiable goals. Not a cloned repo.
+- **[ponytail](https://github.com/DietrichGebert/ponytail)** — the least-new-code ladder in `payload/behavior.mdc` (and therefore in the plugin rule). Do **not** install its Cursor hooks or `/ponytail` commands.
+- **[mattpocock/skills](https://github.com/mattpocock/skills)** — ideas only: optional `/grill`, optional `CONTEXT.md`, and a richer debug loop. Do **not** take mandatory TDD, the triage, wayfinder, or issue-tracker suites, or a full skills.sh vendor.
+- **[obra/superpowers](https://github.com/obra/superpowers)** — ideas only: optional design check, workflow-scale task breakdown, systematic debugging, and `/debug`. Do **not** take mandatory TDD, default multi-hour subagent runs, or per-task git worktrees.
+- **[cloudflare/security-audit-skill](https://github.com/cloudflare/security-audit-skill)** — global skill via `npx` into `~/.agents/skills/security-audit/`. `~/.cursor/skills/security-audit/SKILL.md` also counts as already installed. It runs when someone asks for a security audit. It is not in `payload/`. `uninstall.ps1` does not remove it.
+- **[pstack](https://github.com/cursor/plugins/tree/main/pstack)** — six sentences now in the always-on rules: plain prose, collapse a one-caller wrapper, migrate callers and delete the old internal API in the same change, assert what a caller can observe when tests already exist (this does not turn TDD on by default), validate external input at the boundary, and say what a reported number measured. Do **not** install the pstack plugin or its slash-only skills.
 
 ## How the rules reach every project
 
@@ -95,7 +99,7 @@ Manifest stays `~/.cursor-prime-manifest.json` with the same shape. `git config 
 - Before every release (and after any edit), run `powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\check.ps1`. It must end with `All checks passed.` (exit 0). It checks version agreement, command lists, that the Stretch bullet in `/plan` matches the rule, that the plan is a markdown heading `## Plan` rather than a `<plan>` tag, the hook, and script syntax. It does not judge the rest of the rule wording. When you add a release step that keeps slipping, add a check here.
 - Run `install.ps1`; confirm `~/.cursor/plugins/local/cursor-prime/rules/behavior.mdc` and `skills/debug/SKILL.md`, `skills/grill/SKILL.md`, `skills/submission-init/SKILL.md` exist, `~/.agents/skills/security-audit/SKILL.md` (or `~/.cursor/skills/security-audit/SKILL.md`) exists, and the manifest is version **0.4.1**. A second install skips the `npx` download when either skill file is already present.
 - Confirm this repo has a single originals tree: `payload/`.
-- Reload the window, open a Cursor chat, ask for a non-trivial task, and confirm a markdown plan headed `## Plan` and a wait for `GO`.
+- Run **Developer: Reload Window**, open a new chat, ask for a non-trivial task, and confirm a markdown plan headed `## Plan` and a wait for `GO`. The chat that was open during install does not count.
 - Confirm `/iterate`, `/handoff`, `/debug`, and `/grill` appear; `submission/` is **not** auto-created unless `/submission-init` or an explicit ask.
 
 ## What you should NOT do

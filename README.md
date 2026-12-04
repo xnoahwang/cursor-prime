@@ -186,7 +186,9 @@ powershell -ExecutionPolicy Bypass -File .\install.ps1
 
 This installs the local plugin (rules, and one skill per command, which is also the slash command), the wish skill, and the global gitignore. It does not write `~/.cursor/commands/`. A backup of the rule text stays at `~/.cursor-prime-user-rules.txt`. If the security-audit skill is missing, the installer adds it. The skill runs only when you ask for a security audit, and uninstall leaves it in place.
 
-Reinstall: `.\install.ps1 -Force`Optional hooks: `.\install.ps1 -Force -WithHooks`
+Reinstall: `.\install.ps1 -Force`
+
+Optional hooks: `.\install.ps1 -Force -WithHooks`
 
 > **Required after every install.** Run **Developer: Reload Window**. Then open a new chat. The window that ran the installer still has the old plugin list. A chat that is already open does not gain the new rules.
 >
@@ -230,7 +232,7 @@ Manifest: `~/.cursor-prime-manifest.json`.
 
 ## Customize
 
-Edit files under `payload/`, then `.\install.ps1 -Force` and reload the window.
+Edit files under `payload/`, then `.\install.ps1 -Force`. Run **Developer: Reload Window** and open a new chat.
 
 ## Update
 
@@ -240,7 +242,7 @@ git pull
 .\install.ps1 -Force
 ```
 
-The plugin rule replaces the paste as of **v0.4.1**. Delete the pasted User Rule under Customize → Rules → User so the rules are not loaded twice.
+The plugin rule replaces the paste as of **v0.4.1**. Delete the pasted User Rule under Customize → Rules → User so the rules are not loaded twice. Then run **Developer: Reload Window** and open a new chat. The window that ran the installer does not load the new plugin. A chat already open does not gain the rules.
 
 ## Uninstall
 
@@ -271,7 +273,7 @@ See [AGENTS.md](AGENTS.md).
 - **Tests.** When the project already has tests, assert what a caller can observe. A test stays green when only the internals change. This does not turn TDD on by default.
 - **Boundaries.** External input is validated at the boundary and turned into a type the rest of the code can trust. Do not leave an illegal state representable.
 - **Numbers.** A reported number says what it measured and what limits it. Skip this when the task did not measure anything.
-- **Delete the pasted User Rule** if one is still there. Re-install with `install.ps1 -Force`, then reload the window.
+- **Delete the pasted User Rule** if one is still there. Re-install with `install.ps1 -Force`, then run **Developer: Reload Window** and open a new chat.
 
 ### v0.4.0
 
