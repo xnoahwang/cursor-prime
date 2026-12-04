@@ -19,7 +19,7 @@ Skip when the user already gave a concrete approach or a file-level brief, or sa
 
 ## Then
 
-- If implementation is next: output a normal `<plan>` with `Design notes: grilled: <one-line>` and wait for literal `GO`.
+- If implementation is next: output a normal markdown plan headed `## Plan` with `Design notes: grilled: <one-line>` and wait for literal `GO`.
 - If the user only wanted alignment: stop after the summary (no edits).
 - Optional docs: if new terms matter and the user agrees (or the project already uses it), plan an update to root `CONTEXT.md` — list it on the pre-flight file list. Do not create `CONTEXT.md` by default for a one-off task; greenfield domain language that would otherwise stay undocumented is the exception.
 - `CONTEXT.md` holds domain terms and pointers to hard decisions (short ADR links or bullets). Layout, conventions, and verify steps belong in `AGENTS.md`; stack and commands in `@project`. Keep them separate.

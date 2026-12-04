@@ -4,7 +4,7 @@ This file is for AI coding agents reading this repo to **install cursor-prime** 
 
 ## Install cursor-prime (agent procedure)
 
-When the user says something like *"read AGENTS.md and install cursor-prime"*, do ALL of the steps below autonomously. This is a trivial, well-scoped install task — do not ask for a plan; just execute, verify, and finish by surfacing the ONE manual step.
+When the user says something like *"read AGENTS.md and install cursor-prime"*, do ALL of the steps below. First output a markdown plan headed `## Plan` with **Risk** `high` (it runs the installer), and wait for the literal `GO`. After `GO`, execute, verify, and finish by surfacing the ONE manual step.
 
 1. **Confirm location.** Make sure the current directory is the cloned `cursor-prime` repo root (it contains `install.ps1` and `payload/`). If not, `cd` into it.
 
@@ -18,14 +18,14 @@ When the user says something like *"read AGENTS.md and install cursor-prime"*, d
 
 3. **Know what the installer did automatically (no user action needed):**
    - Installed global slash commands `/plan`, `/delta`, `/verify`, `/iterate`, `/handoff`, `/debug`, `/grill`, `/submission-init` as plugin skills, one entry each. Saying the same thing in plain language triggers them too.
-   - Installed the local plugin `~/.cursor/plugins/local/cursor-prime/` (rules that load in every project, and one skill per command generated from the command file).
+   - Installed the local plugin `~/.cursor/plugins/local/cursor-prime/` (rules that load in every project, and one skill per command generated from the command file). The wish skill is copied from `payload/plugin/skills/wish/SKILL.md`. It is a read-only audit, not a second copy of a command.
    - Wrote `~/.gitignore_global` and set `git config --global core.excludesfile`.
-   - Wrote a backup of the rule text at `~/.cursor-prime-user-rules.txt` (**Coding Behavior + Maintainability**, v0.3.11).
-   - Wrote the manifest `~/.cursor-prime-manifest.json` (version 0.3.11).
+   - Wrote a backup of the rule text at `~/.cursor-prime-user-rules.txt` (**Coding Behavior + Maintainability**, v0.4.1).
+   - Wrote the manifest `~/.cursor-prime-manifest.json` (version 0.4.1).
    - If neither `~/.agents/skills/security-audit/SKILL.md` nor `~/.cursor/skills/security-audit/SKILL.md` existed, installed the global security-audit skill with `npx` (`--global --agent cursor --copy`). The CLI writes `~/.agents/skills/security-audit/`, which Cursor loads for every local project. A failure here fails the install. `uninstall.ps1` does not remove this skill.
    - Optional: with `-WithHooks`, merged the guard into `~/.cursor/hooks.json` (other hooks kept) and installed the guard script.
 
-4. **Verify.** Confirm `~/.cursor/plugins/local/cursor-prime/rules/behavior.mdc`, `skills/plan/SKILL.md`, `delta`, `verify`, `iterate`, `handoff`, `debug`, `grill`, `submission-init`, and `~/.cursor-prime-manifest.json` exist. Confirm `~/.agents/skills/security-audit/SKILL.md` or `~/.cursor/skills/security-audit/SKILL.md` exists. Report PASS/FAIL with the real paths checked. The manifest version is **0.3.11**.
+4. **Verify.** Confirm `~/.cursor/plugins/local/cursor-prime/rules/behavior.mdc`, `skills/plan/SKILL.md`, `delta`, `verify`, `iterate`, `handoff`, `debug`, `grill`, `submission-init`, and `~/.cursor-prime-manifest.json` exist. Also confirm `skills/wish/SKILL.md` exists. Confirm `~/.agents/skills/security-audit/SKILL.md` or `~/.cursor/skills/security-audit/SKILL.md` exists. Report PASS/FAIL with the real paths checked. The manifest version is **0.4.1**.
 
 5. **Surface the ONE manual step — this is mandatory and you CANNOT do it for the user.** End your response with this as the single, highlighted action item:
    > **One manual step left.** If a cursor-prime rule is pasted under **Customize → Rules → User**, delete it. The plugin now loads the rules, so a pasted copy would load them twice. Then run **Developer: Reload Window**.
@@ -36,13 +36,13 @@ The plugin rule is what makes Plan Gate, Least new code, and Maintainability app
 
 ## What this repo is
 
-A **global Cursor settings package**. One install on a machine: a local plugin (rules that load in every project, slash commands, and skills that trigger from plain language), a global gitignore, and, when missing, the Cloudflare security-audit skill. No per-project scaffold.
+A **global Cursor settings package**. One install on a machine: a local plugin (rules that load in every project, and one skill per command so each name appears once; plain language triggers the same skill), a global gitignore, and, when missing, the Cloudflare security-audit skill. No per-project scaffold.
 
 Canonical originals live only under `payload/`. The security-audit skill is not vendored there; `install.ps1` fetches it.
 
 Two outside sources, and only these parts:
 
-- **[ponytail](https://github.com/DietrichGebert/ponytail)** — the Least new code ladder in `payload/behavior.mdc` (and therefore in the User Rules paste). Do **not** install its Cursor hooks or `/ponytail` commands.
+- **[ponytail](https://github.com/DietrichGebert/ponytail)** — the Least new code ladder in `payload/behavior.mdc` (and therefore in the plugin rule). Do **not** install its Cursor hooks or `/ponytail` commands.
 - **[cloudflare/security-audit-skill](https://github.com/cloudflare/security-audit-skill)** — global skill via `npx` into `~/.agents/skills/security-audit/`. `~/.cursor/skills/security-audit/SKILL.md` also counts as already installed. It runs when someone asks for a security audit. `uninstall.ps1` does not remove it.
 
 ## How the rules reach every project
@@ -51,7 +51,7 @@ Cursor has **no reliable global rules file** (`~/.cursor/rules/` is a known, ver
 
 | Mechanism | Path | Scope | Notes |
 |---|---|---|---|
-| Local plugin | `~/.cursor/plugins/local/cursor-prime/` | global | rules, commands, and skills. The guard hook stays in `~/.cursor/hooks.json`, because plugin hooks follow the third-party setting. |
+| Local plugin | `~/.cursor/plugins/local/cursor-prime/` | global | rules and skills. The guard hook stays in `~/.cursor/hooks.json`, because plugin hooks follow the third-party setting. |
 | Slash commands | `~/.cursor/plugins/local/cursor-prime/skills/` | global | one skill per command, so each name appears once. Plain language triggers them too. |
 | Global gitignore | `~/.gitignore_global` | global | via `core.excludesfile` |
 | Security audit skill | `~/.agents/skills/security-audit/` | global | `npx` when this and `~/.cursor/skills/security-audit/SKILL.md` are both missing. Not in the manifest. |
@@ -64,7 +64,7 @@ Cursor has **no reliable global rules file** (`~/.cursor/rules/` is a known, ver
    | Tool        | Path                                               |
    |-------------|----------------------------------------------------|
    | Kiro        | `~/.kiro/steering/behavior.md`                     |
-   | Cursor      | local plugin `~/.cursor/plugins/local/` + `~/.cursor/commands/` |
+   | Cursor      | local plugin `~/.cursor/plugins/local/cursor-prime/` |
    | Claude Code | `~/.claude/CLAUDE.md`                              |
    | Continue    | `systemMessage` in `~/.continue/config.json`       |
    | Aider       | `~/.aider.conf.yml` `read:` entry                  |
@@ -92,10 +92,10 @@ Manifest stays `~/.cursor-prime-manifest.json` with the same shape. `git config 
 
 ## Verify
 
-- Before every release (and after any edit), run `powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\check.ps1`. It must end with `All checks passed.` (exit 0). It checks version agreement, command lists, the hook, and script syntax; it does not judge rule wording. When you add a release step that keeps slipping, add a check here.
-- Run `install.ps1`; confirm `~/.cursor/plugins/local/cursor-prime/rules/behavior.mdc` and `skills/debug/SKILL.md`, `skills/grill/SKILL.md`, `skills/submission-init/SKILL.md` exist, `~/.agents/skills/security-audit/SKILL.md` (or `~/.cursor/skills/security-audit/SKILL.md`) exists, and the manifest is version **0.3.11**. A second install skips the `npx` download when either skill file is already present.
+- Before every release (and after any edit), run `powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\check.ps1`. It must end with `All checks passed.` (exit 0). It checks version agreement, command lists, that the Stretch bullet in `/plan` matches the rule, that the plan is a markdown heading `## Plan` rather than a `<plan>` tag, the hook, and script syntax. It does not judge the rest of the rule wording. When you add a release step that keeps slipping, add a check here.
+- Run `install.ps1`; confirm `~/.cursor/plugins/local/cursor-prime/rules/behavior.mdc` and `skills/debug/SKILL.md`, `skills/grill/SKILL.md`, `skills/submission-init/SKILL.md` exist, `~/.agents/skills/security-audit/SKILL.md` (or `~/.cursor/skills/security-audit/SKILL.md`) exists, and the manifest is version **0.4.1**. A second install skips the `npx` download when either skill file is already present.
 - Confirm this repo has a single originals tree: `payload/`.
-- Reload the window, open a Cursor chat, ask for a non-trivial task, and confirm `<plan>` and a wait for `GO`.
+- Reload the window, open a Cursor chat, ask for a non-trivial task, and confirm a markdown plan headed `## Plan` and a wait for `GO`.
 - Confirm `/iterate`, `/handoff`, `/debug`, and `/grill` appear; `submission/` is **not** auto-created unless `/submission-init` or an explicit ask.
 
 ## What you should NOT do
@@ -104,12 +104,12 @@ Manifest stays `~/.cursor-prime-manifest.json` with the same shape. `git config 
 - Do **not** remove the manifest mechanism — it keeps the install cleanly uninstallable.
 - Do **not** add network calls, telemetry, or analytics. The one exception is `install.ps1`: when the global security-audit skill is missing from both `~/.agents/skills/` and `~/.cursor/skills/`, it runs `npx` to install that skill.
 - Do **not** change licensing without an explicit request.
-- Do **not** install ponytail hooks or `/ponytail` commands. The ladder is already in User Rules.
+- Do **not** install ponytail hooks or `/ponytail` commands. The ladder is already in the plugin rule.
 
 ## Repo structure
 
 ```
-payload/                    # ONLY originals (rules, commands, hooks, submission)
+payload/                    # ONLY originals (rules, commands, the plugin manifest, the wish skill, hooks, submission)
 install.ps1 / uninstall.ps1
 tests/check.ps1             # read-only repo consistency checks (not installed)
 README.md / AGENTS.md / LICENSE
@@ -117,6 +117,6 @@ README.md / AGENTS.md / LICENSE
 
 ## Out of scope
 
-- Auto-writing Cursor User Rules (no file API; pasted manually).
+- Auto-writing the Customize → Rules paste (no file API). The plugin loads the rules. Delete a leftover paste; do not add a new one.
 - Per-project rule scaffolding.
 - Web UI, telemetry, remote config.

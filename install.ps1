@@ -16,7 +16,10 @@
 
     Also writes ~/.cursor-prime-user-rules.txt, a backup of the rule text. The
     plugin loads the rules, so an older rule pasted into Customize -> Rules ->
-    User must be deleted or the rules load twice.
+    User must be deleted or the rules load twice. Reload the window after
+    install. Until that reload, the plugin rules are not in effect. The wish
+    skill is copied from payload\plugin\skills\wish\SKILL.md. It is not
+    generated from payload\commands, and it does not rewrite a project.
 
     If the global security-audit skill is missing, installs it with npx. The skills
     CLI writes that copy to ~/.agents/skills/security-audit (Cursor loads this for
@@ -341,7 +344,7 @@ if (Test-Path $pluginCommands) { Remove-Item $pluginCommands -Recurse -Force }
 
 $manifest = [pscustomobject]@{
     name         = 'cursor-prime'
-    version      = '0.3.11'
+    version      = '0.4.1'
     installed_at = (Get-Date).ToString('o')
     repo         = $Repo
     with_hooks   = [bool]$WithHooks
@@ -358,7 +361,7 @@ $manifest | ConvertTo-Json -Depth 6 | Set-Content -Path $ManifestPath -Encoding 
 Log "Manifest: $ManifestPath"
 
 Write-Host ""
-Log "Global slash commands installed: /plan, /delta, /verify, /iterate, /handoff, /debug, /grill, /submission-init (open the command menu to use them)."
+Log "Installed one skill per command (also the slash command): /plan, /delta, /verify, /iterate, /handoff, /debug, /grill, /submission-init. Plain language triggers the same skill. /wish is the read-only audit."
 if ($WithHooks) {
     Log "User hooks installed (~/.cursor/hooks.json). Restart Cursor if hooks do not load immediately."
 } else {

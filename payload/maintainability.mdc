@@ -5,7 +5,7 @@ alwaysApply: true
 
 # Maintainability (handoff-ready)
 
-Code must run **and** be readable by the next human and the next AI. These standards ship in **global User Rules** (via `install.ps1`, merged after Coding Behavior). Intensity is **tiered** so small fixes stay cheap.
+Code must run **and** be readable by the next human and the next AI. These standards ship in the same plugin rules as Coding Behavior (via `install.ps1`). Intensity is **tiered** so small fixes stay cheap.
 
 ## Intensity tiers
 
@@ -45,11 +45,16 @@ Every **new** source file that owns a concern gets a short file-level comment (a
 - Do **not** write comments that only restate the next line of code.
 - Do **not** leave commented-out dead code in the deliverable.
 
+## Prose in the repo
+
+Docs, comments, and commit messages use the plain word (`use`, not `utilize`). One idea per sentence. Name the mechanism or the number. A step names the command and what the reader should see. A step does not say simply, easy, or quickly.
+
 ## Layout and naming
 
 - Follow the language’s common layout (`src/`, `lib/`, `tests/` / `__tests__`, etc.). Do not dump unrelated modules in the repo root without a reason stated in `AGENTS.md`.
 - Names: clear and conventional. No `var1`, `tmp2`, `data2`, `helper`.
 - Keep **Logic / IO / Action** separable where the codebase already does (or when starting greenfield).
+- A reader should see where a value comes from and what can change it. Collapse a wrapper that has one caller.
 
 ## Repository entry docs (minimum)
 

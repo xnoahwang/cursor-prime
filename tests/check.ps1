@@ -11,7 +11,8 @@
     optional hook parses and answers ask/allow correctly;
     that the PowerShell scripts have no syntax errors; and that install /
     reinstall / uninstall keep other tools' hooks, against a temp profile.
-    Does not judge rule wording.
+    Also checks that the plan is a markdown heading ## Plan, not an instruction
+    to emit a <plan> tag. Does not judge the rest of the rule wording.
 
     Exit 0 when every check passes, 1 when any check fails.
 
@@ -79,7 +80,7 @@ $cmdDir = Join-Path $Root 'payload\commands'
 if (-not (Test-Path $cmdDir)) {
     Fail 'missing folder: payload\commands'
 } elseif ($install -and $agents -and $readme) {
-    $installLine = ($install -split "`n" | Where-Object { $_ -match 'Global slash commands installed' }) -join ' '
+    $installLine = ($install -split "`n" | Where-Object { $_ -match 'Installed one skill per command' }) -join ' '
     $agentsLine  = ($agents  -split "`n" | Where-Object { $_ -match 'Installed global slash commands' }) -join ' '
     $names = Get-ChildItem $cmdDir -Filter '*.md' -File | ForEach-Object { $_.BaseName }
     $missing = @()
@@ -112,8 +113,61 @@ if ($pluginManifest -and $descJson -and $install -and (Test-Path $cmdDir)) {
     else { Fail 'wish skill missing, or it does not name its trigger' }
 }
 
+# --- The Stretch field is the same sentence in the rule and in /plan ---
+$behaviorText = Read-RepoFile 'payload\behavior.mdc'
+$planText = Read-RepoFile 'payload\commands\plan.md'
+function Get-StretchBullet([string]$Text) {
+    $line = @($Text -split "`r?`n" | Where-Object { $_ -match '\*\*Stretch\*\*' } | Select-Object -First 1)
+    if (-not $line) { return '' }
+    return (($line -replace '^\s*-\s*', '')).Trim()
+}
+$stretchRule = Get-StretchBullet $behaviorText
+$stretchPlan = Get-StretchBullet $planText
+if ($stretchRule -and ($stretchRule -eq $stretchPlan)) { Pass 'Stretch bullet in /plan matches payload\behavior.mdc' }
+elseif (-not $stretchRule -or -not $stretchPlan) { Fail 'Stretch bullet missing from behavior.mdc or /plan' }
+else { Fail 'Stretch bullet in /plan does not match payload\behavior.mdc' }
+
+# --- The same failure becomes a durable check, same sentence in the rule and /iterate ---
+$iterateText = Read-RepoFile 'payload\commands\iterate.md'
+$repeat = 'If the **same failure** shows up again, add a check that would have caught it (test, lint, types, or one line in `AGENTS.md`) before another chat reminder.'
+if ($behaviorText -and $iterateText -and $behaviorText.Contains($repeat) -and $iterateText.Contains($repeat)) {
+    Pass 'repeated failure: behavior.mdc matches /iterate'
+} else {
+    Fail 'repeated failure: behavior.mdc and /iterate do not share the same-failure check sentence'
+}
+
+# --- The plan is markdown. An HTML <plan> tag collapses it in chat. ---
+# Backticks may wrap the tag in the source. "Do not wrap ... <plan>" is allowed.
+$emitPlanTag = [regex]'(?i)(output|prints|outputs|confirm|after) (a |the )?(single |normal )?`?<plan>`?|Inside the `?<plan>`?|before the `?<plan>`?|the `?<plan>`? must|First output the `?<plan>`?'
+$planFormatFiles = @(
+    'payload\behavior.mdc',
+    'payload\commands\plan.md',
+    'payload\commands\debug.md',
+    'payload\commands\grill.md',
+    'payload\plugin\skills\wish\SKILL.md',
+    'AGENTS.md'
+)
+$formatProblems = @()
+foreach ($rel in $planFormatFiles) {
+    $text = Read-RepoFile $rel
+    if (-not $text) { continue }
+    if ($emitPlanTag.IsMatch($text)) { $formatProblems += "$rel still tells the agent to emit a <plan> tag" }
+    # Backticked `## Plan` only. A heading such as "## Plan Gate" must not satisfy this.
+    if ($text -notmatch '`## Plan`') { $formatProblems += "$rel does not name the markdown heading ## Plan" }
+}
+$readmeBeforeLog = if ($readme) { ($readme -split '(?m)^## Changelog', 2)[0] } else { $null }
+if (-not $readmeBeforeLog) { $formatProblems += 'README.md missing before the changelog' }
+else {
+    if ($emitPlanTag.IsMatch($readmeBeforeLog)) { $formatProblems += 'README.md (above the changelog) still tells the agent to emit a <plan> tag' }
+    if ($readmeBeforeLog -notmatch '`## Plan`') { $formatProblems += 'README.md (above the changelog) does not name the markdown heading ## Plan' }
+}
+if ($behaviorText -notmatch 'Do not wrap the plan in `<plan>`') { $formatProblems += 'behavior.mdc does not forbid wrapping the plan in a <plan> tag' }
+if ($planText -notmatch 'Do not wrap it in `<plan>`') { $formatProblems += 'plan.md does not forbid wrapping the plan in a <plan> tag' }
+if ($formatProblems) { $formatProblems | ForEach-Object { Fail "plan format: $_" } }
+else { Pass 'plan format: markdown ## Plan, and no instruction to emit a <plan> tag' }
+
 # --- Every command the rules point to exists ---
-# The rules are pasted as text, so a .mdc file name in them points at nothing in the user's project.
+# The rules are plugin text. A .mdc filename inside them would point at nothing in the user's project.
 $externalCommands = @('poteto-mode')
 $ruleFiles = @('payload\behavior.mdc', 'payload\maintainability.mdc')
 if (Test-Path $cmdDir) { $ruleFiles += Get-ChildItem $cmdDir -Filter '*.md' -File | ForEach-Object { "payload\commands\$($_.Name)" } }
@@ -127,6 +181,7 @@ foreach ($rel in $ruleFiles) {
         if ($externalCommands -notcontains $r -and -not (Test-Path (Join-Path $cmdDir "$r.md"))) { $refProblems += "$rel names /$r, which payload\commands does not ship" }
     }
     if ($text -match '(behavior|maintainability)\.mdc') { $refProblems += "$rel names $($Matches[0]) as a file" }
+    if ($text -match '~/\.cursor/commands/') { $refProblems += "$rel points at ~/.cursor/commands/, which install.ps1 does not create" }
 }
 if ($refProblems) { $refProblems | ForEach-Object { Fail "references: $_" } }
 else { Pass "references: every command named in $($ruleFiles.Count) rule files exists" }

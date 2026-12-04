@@ -24,6 +24,7 @@ Each iteration:
 - One failure per iteration unless the plan explicitly allows batch fixes.
 - If the **same failure** shows up again, add a check that would have caught it (test, lint, types, or one line in `AGENTS.md`) before another chat reminder. Change structure when that makes the wrong path harder. First occurrence: still the smallest fix, then re-verify.
 - The same approach failing a second time means the next pass changes the approach and names the class of failure. Do not patch that approach again.
+- On a later pass, re-run every verify command and review only the diff since the previous pass. Do not re-report a finding already accepted or rejected. The Delta Report still covers the whole change.
 - A pre-existing issue this change did not introduce is not a failure of this change.
 - Do not expand pre-flight file list without STOP and explain.
 - No soft self-grade (1–10 rubrics) as sole proof when a hard gate exists.

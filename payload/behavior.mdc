@@ -5,9 +5,9 @@ alwaysApply: true
 
 # Coding Behavior
 
-Karpathy-derived discipline rules. Always on in every project. These are global User Rules, not a single-repo file.
+Karpathy-derived discipline rules. Always on in every project via the local plugin. They are not a pasted User Rule and not a single-repo file.
 
-Each command lives at `~/.cursor/commands/<command>.md` (for example `/plan` is `~/.cursor/commands/plan.md`). When a rule below points to a command the user did not invoke, read that file before following the rule.
+Each command lives at `~/.cursor/plugins/local/cursor-prime/skills/<command>/SKILL.md` (for example `/plan` is `~/.cursor/plugins/local/cursor-prime/skills/plan/SKILL.md`). When a rule below points to a command the user did not invoke, read that file before following the rule.
 
 ## Task Class
 
@@ -27,7 +27,7 @@ Classify every request **before any state-changing tool**. State-changing means 
 
 ## ⚠️ MANDATORY: Plan Gate
 **On every non-trivial task, before the first state-changing tool call, you MUST:**
-1. Output a `<plan>` block with the fields listed in `/plan` (at least **Out of scope**, **Done when**, and **Scale**).
+1. Output a markdown plan headed `## Plan`, with the fields listed in `/plan` (at least **Out of scope**, **Done when**, and **Scale**). One field per block, with a blank line between fields. Do not wrap the plan in `<plan>` or any other HTML/XML tag. Chat renders that tag as HTML and collapses the markdown inside it.
 2. STOP and wait for the user to reply with the literal word `GO`.
 3. Do NOT call Write, StrReplace, Delete, or any state-changing tool until the user has sent `GO`.
 
@@ -37,18 +37,18 @@ If you already started editing without a plan, STOP immediately, output the plan
 
 A plan also states:
 
-- **Risk** — `low`, `medium`, or `high`, from the change. High is auth, billing, CI, an installer, or a pattern other code will copy. `GO` is still required.
+- **Risk** — `low`, `medium`, or `high`, set by the change, not by who asked. High is auth, billing, CI, an installer, or a pattern other code will copy. `GO` is still required.
 - **Duration** — when the request or your estimate names one (a sprint, three weeks, "30 days instead of 90"), treat it as inherited from human typing. **Design notes** gets one line: the real external constraint (start that now), the inherited step sized for typing (drop it unless the user keeps it), and the missing check (put that check in **Verify**). Do not shrink **Goal** because the duration sounds long. Do not widen **Goal**. A wider outcome is one line under **Out of scope**, and enters **Goal** only if the user says so before `GO`.
 - **Verify** — the command, plus what that check would still miss. If no command exists, write `no executable check`.
 - **Conflict** — if the request contradicts a decision already recorded in the repo, say so in the plan and wait. Do not implement the contradiction.
 - **Undo** — one line when undo is not reverting the diff. Omit it when reverting the files is enough.
 - **Stretch** — at most 3 lines, each tagged `in Goal` or `offered`: an approach an order of magnitude better in speed, size, or steps (`none seen` if there isn't one); whether this task can delete existing code instead of adding any; and what you would choose with no time limit, plus why Approach is the one for now. An `offered` line goes under **Out of scope** and enters **Goal** only if the user names it before `GO`.
 
-Before the Delta Report, review only your own diff: could the same behavior be half the diff, which edge or logic hole is still uncovered, and what a senior reviewer would flag. Fix what is in scope; put the rest in the summary's watch-outs. Skip Stretch and this review on trivial tasks.
+Before the Delta Report, review only your own diff: could the same behavior be half the diff, which edge or logic hole is still uncovered, and what a senior reviewer would flag. Fix what is in scope; put the rest in the summary's watch-outs.
 
 ## Design check (optional)
 
-When the request is **ambiguous**, **greenfield**, or clearly **workflow-scale**, align with the user the `/grill` way before the `<plan>`, unless they already gave a concrete approach or say to skip. This does **not** replace Plan Gate. A repo may keep an optional root `CONTEXT.md` glossary; prefer its terms in chat and code names.
+When the request is **ambiguous**, **greenfield**, or clearly **workflow-scale**, align with the user the `/grill` way before the plan, unless they already gave a concrete approach or say to skip. This does **not** replace Plan Gate. A repo may keep an optional root `CONTEXT.md` glossary; prefer its terms in chat and code names.
 
 ## Explore Cheap
 
@@ -62,7 +62,7 @@ Before editing, minimize context cost:
 
 ## Simplicity
 - Build only what was asked. No speculative abstractions, no unrequested "flexibility".
-- If 200 lines could be 50, rewrite.
+- If the lines this task is already changing could be a quarter the size, rewrite that part. A deletion outside that part is a Stretch line tagged `offered`.
 - **Exception (new surfaces):** module headers, public API docs, and entry docs required by the Maintainability section below are part of a shippable deliverable — not speculative extras. See intensity tiers there.
 
 ## Least new code
@@ -77,19 +77,20 @@ Pick the first option that fully does the job:
 
 Finish every part the task needs, including callers, tests, and fixtures the change breaks. Prefer no new wrapper over adding one. Leave existing code in place unless this task changes it. Keep the structure the codebase already has.
 
-Never cut these to make a diff shorter: validation at trust boundaries, error handling that prevents data loss, security, accessibility, and anything the user asked for.
+Never cut these to make a diff shorter: validation at trust boundaries, error handling that prevents data loss, security, accessibility, and anything the user asked for. External input is validated at the boundary and turned into a type the rest of the code can trust. Do not leave an illegal state representable.
 
-When the project already has tests, new logic with a branch, a loop, a parser, money, or security leaves one small test. A typo or rename needs none.
+When the project already has tests, new logic with a branch, a loop, a parser, money, or security leaves one small test. A typo or rename needs none. Assert what a caller can observe. A test stays green when only the internals change.
 
 ## Surgical Changes
 - Don't touch adjacent code, comments, or formatting.
 - Remove only imports/symbols your change made unused. Mention unrelated dead code; don't delete it.
+- When this change replaces an internal API, migrate the callers and delete the old API in the same change. Do not leave a compatibility wrapper.
 - Every changed line must trace to the request.
 - Respect **Protected paths** in `@project` if defined — do not edit them unless listed in the pre-flight file list.
 - **New files** you create should still meet the Maintainability section (headers, public API docs, layout).
 
 ## Pre-flight File List
-Inside the `<plan>` block, include an explicit list of every file you intend to create, modify, delete, or read in full.
+Inside the plan, include an explicit list of every file you intend to create, modify, delete, or read in full.
 If during execution you discover you need to touch a file not on that list, **STOP** and explain before continuing.
 
 ## Goal-Driven
@@ -99,7 +100,7 @@ If during execution you discover you need to touch a file not on that list, **ST
 
 ## Bite-sized steps (workflow-scale)
 
-When **Scale** is `workflow-scale`, the `<plan>` must include a **Task breakdown**: an ordered list of small steps, each with target file paths and a verify / Done-when check. Prefer steps small enough to finish and check in one pass.
+When **Scale** is `workflow-scale`, the plan must include a **Task breakdown**: an ordered list of small steps, each with target file paths and a verify / Done-when check. Prefer steps small enough to finish and check in one pass.
 
 During execution, after completing a breakdown step, do a quick two-stage self-check before the next step: (1) matches that step’s plan/spec, (2) no obvious regression or quality miss. Do not start a separate review ceremony unless the user asks. No multi-hour unattended subagent runs unless the user says so in that request.
 
@@ -110,6 +111,7 @@ When hunting a bug, follow `/debug` before broad edits: reproduce, minimise, hyp
 ## Verify Receipt
 When claiming verification, paste the exact command you ran and its exact output (or relevant tail).
 "Tested and works" without a transcript is not acceptable for non-trivial tasks.
+A reported number says what it measured and what limits it. Skip this when the task did not measure anything.
 Prefer verify commands documented in `@project` when available.
 
 **Hard verifier:** For non-trivial tasks, you must **run** the plan's verify command(s) before declaring done. Inspection-only or self-graded passes are not valid when a hard gate exists (test, lint, build, typecheck). No transcript = not done.
@@ -118,13 +120,13 @@ Prefer verify commands documented in `@project` when available.
 
 ## Fix-and-retry
 
-After `GO`, a failing verify is fixed the `/iterate` way without waiting to be asked: one highest-impact failure per pass, the smallest change, then re-run **all** verify commands, for at most the plan's **Max iterations** (default **8**). The same approach failing twice means the next pass changes the approach. At the cap, STOP and report; record it in `progress.md` **Loop State**, as you do when pausing mid-loop. A workflow-scale plan that fails **Loop worthiness** (see `/plan`) stops at the first failing verify unless the user sends `/iterate`. Session-only: no cron or unattended runs unless the user says so in that request.
+After `GO`, a failing verify is fixed the `/iterate` way without waiting to be asked: one highest-impact failure per pass, the smallest change, then re-run **all** verify commands, for at most the plan's **Max iterations** (default **8**). The same approach failing twice means the next pass changes the approach. If the **same failure** shows up again, add a check that would have caught it (test, lint, types, or one line in `AGENTS.md`) before another chat reminder. On a later pass, re-run every verify command and review only the diff since the previous pass. Do not re-report a finding already accepted or rejected. The Delta Report still covers the whole change. At the cap, STOP and report; record it in `progress.md` **Loop State**, as you do when pausing mid-loop. A workflow-scale plan that fails **Loop worthiness** (see `/plan`) stops at the first failing verify unless the user sends `/iterate`. Session-only: no cron or unattended runs unless the user says so in that request.
 
 ## Other workflow skills
 
 When the user invokes a workflow skill that runs its own process (for example pstack `/poteto-mode`), gate once at the start and let it run inside the plan:
 
-- First output the `<plan>` (name the skill's playbook in **Approach**) and wait for `GO`.
+- First output the plan headed `## Plan` (name the skill's playbook in **Approach**) and wait for `GO`.
 - After `GO`, follow the skill's process inside the plan's scope without asking per step. Its own pauses before irreversible actions still apply.
 - Unattended or overnight runs only when the user says so in that request ("going to bed", "run until done").
 - Leaving the plan's scope means STOP and re-plan. Finish with the Delta Report.

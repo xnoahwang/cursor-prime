@@ -13,7 +13,7 @@ Treat the request that follows (or the active bug in this conversation) as a deb
 
 ## Plan Gate
 
-If the fix needs non-trivial file edits, output a `<plan>` with the `/plan` fields (`~/.cursor/commands/plan.md`) and wait for literal `GO` before editing — unless an already approved plan in this session covers this fix.
+If the fix needs non-trivial file edits, output a markdown plan headed `## Plan` with the `/plan` fields (`~/.cursor/plugins/local/cursor-prime/skills/plan/SKILL.md`) and wait for literal `GO` before editing — unless an already approved plan in this session covers this fix.
 
 ## After the fix
 

@@ -13,4 +13,4 @@ The user wants the whole project reconsidered, not one task done. Do not edit fi
    - A rethink of the approach, citing the docs or code it rests on.
    - Performance and size only where you measured them, plus the ceiling.
    - A candidate change list. Each item names its verify command.
-3. Stop. The user picks which items to do. Start edits only after a `<plan>` and their `GO`.
+3. Stop. The user picks which items to do. Start edits only after a markdown plan headed `## Plan` and their `GO`.
