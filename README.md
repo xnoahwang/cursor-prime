@@ -39,27 +39,28 @@ cursor-prime/
 ├── README.md / AGENTS.md / LICENSE
 ```
 
-**Deploy:** `git clone` → `install.ps1` → paste User Rules once. Done for all projects on that machine.
+**Deploy:** `git clone` → `install.ps1`. The plugin loads the rules in every project. If you pasted them before, delete that paste.
 
-## Why a User Rules paste is required
+## How the rules reach every project
 
-Cursor has **no reliable global rules file** — that's a [known limitation](https://forum.cursor.com/t/how-do-i-configure-a-global-rules-file-that-gets-picked-up-by-agent-mode/157335/3). So cursor-prime uses:
+Cursor has **no reliable global rules file** — that's a [known limitation](https://forum.cursor.com/t/how-do-i-configure-a-global-rules-file-that-gets-picked-up-by-agent-mode/157335/3). A local plugin's always-on rule does load in every project. cursor-prime uses:
 
 | Mechanism | Scope | Set by | Reliability |
 |---|---|---|---|
-| User Rules (Customize → Rules → User) | global | manual paste | ✅ reliable (no file API) |
-| Global slash commands `~/.cursor/commands/*.md` | global | `install.ps1` | ✅ reliable |
+| Local plugin `~/.cursor/plugins/local/cursor-prime/` | global | `install.ps1` | ✅ rules load in every project |
+| Slash commands, one skill each | global | `install.ps1` | ✅ the skill is also the `/command` |
 | `~/.gitignore_global` | global | `install.ps1` | ✅ reliable |
 | Security audit skill `~/.agents/skills/security-audit/` | global | `install.ps1` via `npx` when missing | ✅ on demand (does not run an audit by itself) |
 
-**Recommended setup:** `git clone` → run `install.ps1` once → paste into **Customize → Rules → User** (+ New; clipboard + `~/.cursor-prime-user-rules.txt`). That paste is **Coding Behavior + Maintainability**. The installer also ensures the global security-audit skill. Optional: `/submission-init` when you explicitly want the Handover / Reflection / Appendix trio.
+**Recommended setup:** `git clone` → run `install.ps1` once → reload the window. If a cursor-prime rule is still pasted under **Customize → Rules → User**, delete it, or the rules load twice. The installer also ensures the global security-audit skill. Optional: say you want the Handover / Reflection / Appendix trio.
 
 ## What it does
 
 After setup you get:
 
 **Discipline (what the AI is told not to do):**
-- **Plan Gate** — the agent outputs a `<plan>` and waits for your `GO` before writing code on non-trivial tasks.
+- **Plan Gate** — the agent outputs a `<plan>` and waits for your `GO` before writing code on non-trivial tasks. The plan includes up to 3 Stretch lines; anything tagged `offered` waits for you to name it.
+- **Plain language** — saying 交接, 查一下为什么, or 全面打磨 runs that workflow. Slash commands still work.
 - **Design check (optional)** — for fuzzy / greenfield / large work, refine design in short chunks (optional grill) before the implementation plan.
 - **Shared language (optional)** — long-lived repos may keep `CONTEXT.md` for domain jargon; `AGENTS.md` / `@project` stay layout and stack.
 - **Task class** — trivial tasks skip ceremony; workflow-scale tasks need a bite-sized task breakdown with per-step verify.
@@ -136,12 +137,12 @@ cd $env:USERPROFILE\cursor-prime
 powershell -ExecutionPolicy Bypass -File .\install.ps1
 ```
 
-This installs global slash commands and the global gitignore. It **copies User Rules text to your clipboard** (backup: `~/.cursor-prime-user-rules.txt`). If the security-audit skill is missing, the installer adds it. The skill runs only when you ask for a security audit, and uninstall leaves it in place.
+This installs the local plugin (rules, commands, and skills), the global slash commands, and the global gitignore. A backup of the rule text stays at `~/.cursor-prime-user-rules.txt`. If the security-audit skill is missing, the installer adds it. The skill runs only when you ask for a security audit, and uninstall leaves it in place.
 
 Reinstall: `.\install.ps1 -Force`  
 Optional hooks: `.\install.ps1 -Force -WithHooks`
 
-> **The single manual step:** open Customize → Rules, click **+ New** under User, paste, and Save. Cursor has no file/API for User Rules. ~10 seconds, once per machine.
+> **The single manual step:** if you pasted a cursor-prime rule before, open Customize → Rules → User and delete it. The plugin loads the rules, so a pasted copy would load them twice. Then reload the window.
 
 ## Testing
 
@@ -168,7 +169,8 @@ Ask a read-only question. **Pass:** direct answer, no wait for `GO`.
 
 | Path | Source |
 |------|--------|
-| `~/.cursor/commands/*.md` | `payload/commands/*.md` |
+| `~/.cursor/plugins/local/cursor-prime/` | `payload/` rules, commands, and generated skills |
+| `~/.cursor/plugins/local/cursor-prime/skills/*/SKILL.md` | generated from `payload/commands/*.md` |
 | `~/.cursor/hooks.json` (entry merged in; uninstall removes only that entry) + hooks script | `payload/hooks/*` (only with `-WithHooks`) |
 | `~/.gitignore_global` | `payload/gitignore_global` |
 | `~/.cursor-prime-user-rules.txt` | generated from `payload/behavior.mdc` + `maintainability.mdc` |
@@ -189,7 +191,7 @@ git pull
 .\install.ps1 -Force
 ```
 
-Re-paste User Rules when the rules text changed. The last version that changed it is **v0.3.9**. Re-paste from the clipboard or `~/.cursor-prime-user-rules.txt`.
+The plugin rule replaces the paste as of **v0.3.11**. Delete the pasted User Rule under Customize → Rules → User so the rules are not loaded twice.
 
 ## Uninstall
 
@@ -211,6 +213,12 @@ Removes manifest-listed files and restores `core.excludesfile`. It leaves `~/.ag
 See [AGENTS.md](AGENTS.md).
 
 ## Changelog
+
+### v0.3.11
+- **Local plugin.** `install.ps1` installs `~/.cursor/plugins/local/cursor-prime`: the rules, which load in every project, the slash commands, and one skill per command. A skill's text is generated from its command file, so there is no second copy. Saying 交接 or 全面打磨 triggers the skill without a slash command.
+- **Stretch.** Every non-trivial plan adds up to 3 lines: an approach an order of magnitude better, whether the task can delete code instead of adding it, and what you would choose with no time limit. Each line is `in Goal` or `offered`. An `offered` line stays out of scope unless you name it before `GO`. Before the Delta Report the agent reviews its own diff.
+- **Wish.** Asking to 全面打磨 or 重新审视整个方案 runs a read-only audit and waits for you to pick items.
+- **Delete the pasted User Rule.** The plugin replaces it. Leaving the paste loads the rules twice. Reload the window once.
 
 ### v0.3.10
 - **Reinstall keeps your originals.** A reinstall no longer records cursor-prime's own `core.excludesfile` as "previous", so uninstall restores the value you had before the first install. Files an earlier install placed keep that install's backup, so `-RestoreBackups` brings back your original, not an older cursor-prime copy. A file you edited since gets a fresh backup; untouched files get none, so `.bak` files stop piling up.

@@ -5,16 +5,18 @@
 
 .DESCRIPTION
     Copies payload originals into the user profile:
-      - payload\commands\*.md     -> ~/.cursor/commands/   (global slash commands)
+      - a local plugin            -> ~/.cursor/plugins/local/cursor-prime/
+        (rules that load in every project, and one skill per command whose
+        text is generated from payload\commands. The skill is also the slash
+        command, so each name appears once)
       - payload\gitignore_global  -> ~/.gitignore_global   (+ git config core.excludesfile)
       - payload\hooks\guard-destructive.ps1 -> ~/.cursor/hooks/ (optional; -WithHooks)
       - payload\hooks\hooks.json entries merged into ~/.cursor/hooks.json, keeping
         other tools' hooks (optional; -WithHooks)
 
-    Builds paste-ready User Rules (Coding Behavior + Maintainability) from
-    payload\behavior.mdc and payload\maintainability.mdc onto the clipboard
-    and ~/.cursor-prime-user-rules.txt. Cursor has no file API for User Rules —
-    paste once into Customize -> Rules -> User (+ New); then every project inherits them.
+    Also writes ~/.cursor-prime-user-rules.txt, a backup of the rule text. The
+    plugin loads the rules, so an older rule pasted into Customize -> Rules ->
+    User must be deleted or the rules load twice.
 
     If the global security-audit skill is missing, installs it with npx. The skills
     CLI writes that copy to ~/.agents/skills/security-audit (Cursor loads this for
@@ -93,19 +95,50 @@ function Install-FilePair {
     $InstalledList.Value += [pscustomobject]@{ path = $DstAbs; backup = $backup; hash = (Get-FileHash $DstAbs).Hash }
 }
 
+function Get-TextHash([string]$Text) {
+    $sha = [Security.Cryptography.SHA256]::Create()
+    try { return ([BitConverter]::ToString($sha.ComputeHash((New-Object Text.UTF8Encoding $false).GetBytes($Text)))).Replace('-', '') }
+    finally { $sha.Dispose() }
+}
+
+# For files this install generates (the skills), so a reinstall keeps the same backup rules.
+function Install-TextFile {
+    param([string]$DstAbs, [string]$Text, [ref]$InstalledList, $Previous)
+
+    $dstDir = Split-Path $DstAbs -Parent
+    if (-not (Test-Path $dstDir)) { New-Item -ItemType Directory -Force -Path $dstDir | Out-Null }
+
+    $newHash = Get-TextHash $Text
+    $backup = $null
+    if ($Previous) { $backup = $Previous.backup }
+    if (Test-Path $DstAbs) {
+        $onDisk = (Get-FileHash $DstAbs).Hash
+        $untouched = $Previous -and ($onDisk -eq $Previous.hash -or $onDisk -eq $newHash)
+        if (-not $untouched) {
+            $copy = "$DstAbs.bak.$Timestamp"
+            Copy-Item $DstAbs $copy -Force
+            Log "Backed up: $DstAbs -> $copy"
+            if (-not $backup) { $backup = $copy }
+        }
+    }
+
+    [IO.File]::WriteAllBytes($DstAbs, (New-Object Text.UTF8Encoding $false).GetBytes($Text))
+    Log "Installed: $DstAbs"
+    $InstalledList.Value += [pscustomobject]@{ path = $DstAbs; backup = $backup; hash = $newHash }
+}
+
 $Files = @(
     @{ Src = 'payload\gitignore_global'; Dst = Join-Path $HomeDir '.gitignore_global' }
 )
 
 $cmdSrcDir = Join-Path $Repo 'payload\commands'
-if (Test-Path $cmdSrcDir) {
-    Get-ChildItem -Path $cmdSrcDir -Filter '*.md' -File | ForEach-Object {
-        $Files += @{
-            Src = "payload\commands\$($_.Name)"
-            Dst = Join-Path $HomeDir ".cursor\commands\$($_.Name)"
-        }
-    }
-}
+$commandNames = @(Get-ChildItem -Path $cmdSrcDir -Filter '*.md' -File | ForEach-Object { $_.BaseName })
+$PluginRoot = Join-Path $HomeDir '.cursor\plugins\local\cursor-prime'
+
+$Files += @{ Src = 'payload\plugin\.cursor-plugin\plugin.json'; Dst = Join-Path $PluginRoot '.cursor-plugin\plugin.json' }
+$Files += @{ Src = 'payload\behavior.mdc';                       Dst = Join-Path $PluginRoot 'rules\behavior.mdc' }
+$Files += @{ Src = 'payload\maintainability.mdc';                Dst = Join-Path $PluginRoot 'rules\maintainability.mdc' }
+$Files += @{ Src = 'payload\plugin\skills\wish\SKILL.md';        Dst = Join-Path $PluginRoot 'skills\wish\SKILL.md' }
 
 $HooksJsonPath = Join-Path $HomeDir '.cursor\hooks.json'
 $HooksDir      = Join-Path $HomeDir '.cursor\hooks'
@@ -183,6 +216,14 @@ foreach ($f in $Files) {
 $hooksPayload = Join-Path $Repo 'payload\hooks\hooks.json'
 if ($WithHooks -and -not (Test-Path $hooksPayload)) { throw "Source missing: $hooksPayload" }
 
+$descriptions = Get-Content (Join-Path $Repo 'payload\plugin\skill-descriptions.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+foreach ($n in $commandNames) {
+    if (-not $descriptions.PSObject.Properties[$n]) { throw "No skill description for /$n. Nothing was changed." }
+}
+foreach ($p in $descriptions.PSObject.Properties) {
+    if ($commandNames -notcontains $p.Name) { throw "Skill description '$($p.Name)' matches no command. Nothing was changed." }
+}
+
 # Global skill, every project. Not listed in the manifest: uninstall must not delete it.
 # npx skills writes Cursor's global copy under ~/.agents/skills. Cursor also reads ~/.cursor/skills.
 # Runs before anything is copied, so a failed npx leaves the machine unchanged.
@@ -216,6 +257,13 @@ $installedFiles = @()
 
 foreach ($f in $Files) {
     Install-FilePair -SrcRel $f.Src -DstAbs $f.Dst -InstalledList ([ref]$installedFiles) -Previous $previousFiles[$f.Dst]
+}
+
+foreach ($n in $commandNames) {
+    $body = (Get-Content (Join-Path $Repo "payload\commands\$n.md") -Raw -Encoding UTF8).TrimStart([char]0xFEFF).Trim()
+    $desc = ([string]$descriptions.$n).Replace('"', '\"')
+    $skill = "---`r`nname: $n`r`ndescription: `"$desc`"`r`n---`r`n`r`n$body`r`n"
+    Install-TextFile -DstAbs (Join-Path $PluginRoot "skills\$n\SKILL.md") -Text $skill -InstalledList ([ref]$installedFiles) -Previous $previousFiles[(Join-Path $PluginRoot "skills\$n\SKILL.md")]
 }
 
 $hooksRecord = $null
@@ -287,12 +335,13 @@ if ($previousManifest) {
     }
 }
 
-$clipOk = $false
-try { Set-Clipboard -Value $userRulesText -ErrorAction Stop; $clipOk = $true } catch { $clipOk = $false }
+# Skills are the slash commands now. Drop the command copies an older install placed inside the plugin.
+$pluginCommands = Join-Path $PluginRoot 'commands'
+if (Test-Path $pluginCommands) { Remove-Item $pluginCommands -Recurse -Force }
 
 $manifest = [pscustomobject]@{
     name         = 'cursor-prime'
-    version      = '0.3.10'
+    version      = '0.3.11'
     installed_at = (Get-Date).ToString('o')
     repo         = $Repo
     with_hooks   = [bool]$WithHooks
@@ -316,14 +365,7 @@ if ($WithHooks) {
     Warn "Hooks not installed (default). Use -WithHooks to add destructive-command guard."
 }
 Write-Host ""
-Warn "ONE manual step makes the rules global + automatic (Cursor has no file API for User Rules):"
-if ($clipOk) {
-    Warn "  User Rules text (Behavior + Maintainability) is ALREADY ON YOUR CLIPBOARD."
-    Warn "  1) Open Customize -> Rules"
-    Warn "  2) Click + New under User, press Ctrl+V, then Save."
-    Warn "  Done once = applies to every project, including new ones. (Backup: $userRulesFile)"
-} else {
-    Warn "  Open this file and copy all of it, then paste into Customize -> Rules -> User (+ New):"
-    Warn "  $userRulesFile"
-}
+Warn "If you pasted a cursor-prime User Rule before, delete it (Customize -> Rules -> User)."
+Warn "The plugin now loads the rules in every project. A pasted copy would load them twice."
+Warn "Backup of the rule text: $userRulesFile"
 Log "Done."

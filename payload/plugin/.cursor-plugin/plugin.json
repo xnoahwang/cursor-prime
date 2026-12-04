@@ -1,0 +1,10 @@
+{
+  "name": "cursor-prime",
+  "displayName": "cursor-prime",
+  "version": "0.3.11",
+  "description": "Plan Gate, maintainability rules, and on-demand workflows for every project. Rules load with the plugin; say what you want in plain language.",
+  "author": { "name": "cursor-prime" },
+  "license": "MIT",
+  "rules": "./rules/",
+  "skills": "./skills/"
+}

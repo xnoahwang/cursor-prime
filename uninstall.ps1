@@ -17,7 +17,8 @@
     it and nothing else is left. Its backup is never restored.
 
     Does not clear Customize -> Rules -> User (no file API); remove that
-    paste manually if you want a full reset.
+    paste manually if you want a full reset. Removes the local plugin
+    directory once its files are gone.
 
     Does not remove the Cloudflare security-audit skill. Uninstall leaves
     ~/.agents/skills/security-audit/ in place (it is not listed in the manifest).
@@ -130,4 +131,10 @@ if ($current -eq $ourValue) {
 }
 
 Remove-Item $ManifestPath
+
+$pluginRoot = Join-Path $HomeDir '.cursor\plugins\local\cursor-prime'
+if ((Test-Path $pluginRoot) -and -not (Get-ChildItem $pluginRoot -Recurse -File -Force -ErrorAction SilentlyContinue)) {
+    Remove-Item $pluginRoot -Recurse -Force
+    Log "Removed: $pluginRoot"
+}
 Log "Uninstalled."

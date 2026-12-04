@@ -17,27 +17,26 @@ When the user says something like *"read AGENTS.md and install cursor-prime"*, d
    - **macOS / Linux:** there is no `.sh` shipped yet. Port `install.ps1` → `install.sh` per the "OS adaptation" section below, run it, then keep the `.ps1` files in place.
 
 3. **Know what the installer did automatically (no user action needed):**
-   - Installed global slash commands `/plan`, `/delta`, `/verify`, `/iterate`, `/handoff`, `/debug`, `/grill`, `/submission-init` into `~/.cursor/commands/`.
+   - Installed global slash commands `/plan`, `/delta`, `/verify`, `/iterate`, `/handoff`, `/debug`, `/grill`, `/submission-init` as plugin skills, one entry each. Saying the same thing in plain language triggers them too.
+   - Installed the local plugin `~/.cursor/plugins/local/cursor-prime/` (rules that load in every project, and one skill per command generated from the command file).
    - Wrote `~/.gitignore_global` and set `git config --global core.excludesfile`.
-   - Wrote a paste-ready `~/.cursor-prime-user-rules.txt` (**Coding Behavior + Maintainability**, v0.3.10) and copied the rule text to the clipboard.
-   - Wrote the manifest `~/.cursor-prime-manifest.json` (version 0.3.10).
+   - Wrote a backup of the rule text at `~/.cursor-prime-user-rules.txt` (**Coding Behavior + Maintainability**, v0.3.11).
+   - Wrote the manifest `~/.cursor-prime-manifest.json` (version 0.3.11).
    - If neither `~/.agents/skills/security-audit/SKILL.md` nor `~/.cursor/skills/security-audit/SKILL.md` existed, installed the global security-audit skill with `npx` (`--global --agent cursor --copy`). The CLI writes `~/.agents/skills/security-audit/`, which Cursor loads for every local project. A failure here fails the install. `uninstall.ps1` does not remove this skill.
    - Optional: with `-WithHooks`, merged the guard into `~/.cursor/hooks.json` (other hooks kept) and installed the guard script.
 
-4. **Verify.** Confirm `~/.cursor/commands/plan.md`, `delta.md`, `verify.md`, `iterate.md`, `handoff.md`, `debug.md`, `grill.md`, `submission-init.md`, and `~/.cursor-prime-manifest.json` exist. Confirm `~/.agents/skills/security-audit/SKILL.md` or `~/.cursor/skills/security-audit/SKILL.md` exists. Report PASS/FAIL with the real paths checked. The manifest version is **0.3.10**.
+4. **Verify.** Confirm `~/.cursor/plugins/local/cursor-prime/rules/behavior.mdc`, `skills/plan/SKILL.md`, `delta`, `verify`, `iterate`, `handoff`, `debug`, `grill`, `submission-init`, and `~/.cursor-prime-manifest.json` exist. Confirm `~/.agents/skills/security-audit/SKILL.md` or `~/.cursor/skills/security-audit/SKILL.md` exists. Report PASS/FAIL with the real paths checked. The manifest version is **0.3.11**.
 
-5. **Surface the ONE manual step — this is mandatory and you CANNOT do it for the user** (Cursor has no file/API write for User Rules). End your response with this as the single, highlighted action item:
-   > **One manual step left.** The rules text is already on your clipboard (backup at `~/.cursor-prime-user-rules.txt`). Open **Customize → Rules**, click **+ New** under User, press **Ctrl+V** (Cmd+V on macOS), and **Save**. Do this once and Plan Gate **plus Maintainability** apply automatically to every project, including new ones.
-
-   If the clipboard may have been cleared (e.g. you ran the installer in a non-interactive shell), read `~/.cursor-prime-user-rules.txt` and show its contents so the user can copy it directly.
+5. **Surface the ONE manual step — this is mandatory and you CANNOT do it for the user.** End your response with this as the single, highlighted action item:
+   > **One manual step left.** If a cursor-prime rule is pasted under **Customize → Rules → User**, delete it. The plugin now loads the rules, so a pasted copy would load them twice. Then run **Developer: Reload Window**.
 
 6. **(Optional) Mention submission.** `submission/` is **opt-in only** (not auto-created). User can run `/submission-init` or explicitly ask for handover/reflection/appendix docs. Default is inline why-comments.
 
-**Do NOT** claim the install alone makes the rules globally automatic. The User Rules paste in step 5 is required for Plan Gate, Least new code, and Maintainability. Without that paste, the slash commands, gitignore, and (once `npx` succeeded) the security-audit skill are what is active.
+The plugin rule is what makes Plan Gate, Least new code, and Maintainability apply to every project. Until the old paste is deleted, the rules load twice.
 
 ## What this repo is
 
-A **global Cursor settings package**. One install on a machine: slash commands, global gitignore, paste-ready User Rules (Plan Gate + Karpathy discipline + handoff-ready maintainability), and, when missing, the Cloudflare security-audit skill. New projects inherit the rules after the User Rules paste. The audit skill is global without that paste. No per-project scaffold.
+A **global Cursor settings package**. One install on a machine: a local plugin (rules that load in every project, slash commands, and skills that trigger from plain language), a global gitignore, and, when missing, the Cloudflare security-audit skill. No per-project scaffold.
 
 Canonical originals live only under `payload/`. The security-audit skill is not vendored there; `install.ps1` fetches it.
 
@@ -46,14 +45,14 @@ Two outside sources, and only these parts:
 - **[ponytail](https://github.com/DietrichGebert/ponytail)** — the Least new code ladder in `payload/behavior.mdc` (and therefore in the User Rules paste). Do **not** install its Cursor hooks or `/ponytail` commands.
 - **[cloudflare/security-audit-skill](https://github.com/cloudflare/security-audit-skill)** — global skill via `npx` into `~/.agents/skills/security-audit/`. `~/.cursor/skills/security-audit/SKILL.md` also counts as already installed. It runs when someone asks for a security audit. `uninstall.ps1` does not remove it.
 
-## Why a User Rules paste is required
+## How the rules reach every project
 
-Cursor has **no reliable global rules file** (`~/.cursor/rules/` is a known, version-dependent bug). This package therefore uses:
+Cursor has **no reliable global rules file** (`~/.cursor/rules/` is a known, version-dependent bug). A local plugin's always-on rule does load in every project. This package uses:
 
 | Mechanism | Path | Scope | Notes |
 |---|---|---|---|
-| User Rules | Customize → Rules → User | global | plain text; **no file API** — paste once |
-| Global commands | `~/.cursor/commands/*.md` | global | filename = `/command`. Reliable. |
+| Local plugin | `~/.cursor/plugins/local/cursor-prime/` | global | rules, commands, and skills. The guard hook stays in `~/.cursor/hooks.json`, because plugin hooks follow the third-party setting. |
+| Slash commands | `~/.cursor/plugins/local/cursor-prime/skills/` | global | one skill per command, so each name appears once. Plain language triggers them too. |
 | Global gitignore | `~/.gitignore_global` | global | via `core.excludesfile` |
 | Security audit skill | `~/.agents/skills/security-audit/` | global | `npx` when this and `~/.cursor/skills/security-audit/SKILL.md` are both missing. Not in the manifest. |
 
@@ -65,7 +64,7 @@ Cursor has **no reliable global rules file** (`~/.cursor/rules/` is a known, ver
    | Tool        | Path                                               |
    |-------------|----------------------------------------------------|
    | Kiro        | `~/.kiro/steering/behavior.md`                     |
-   | Cursor      | User Rules paste + `~/.cursor/commands/`           |
+   | Cursor      | local plugin `~/.cursor/plugins/local/` + `~/.cursor/commands/` |
    | Claude Code | `~/.claude/CLAUDE.md`                              |
    | Continue    | `systemMessage` in `~/.continue/config.json`       |
    | Aider       | `~/.aider.conf.yml` `read:` entry                  |
@@ -94,9 +93,9 @@ Manifest stays `~/.cursor-prime-manifest.json` with the same shape. `git config 
 ## Verify
 
 - Before every release (and after any edit), run `powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\check.ps1`. It must end with `All checks passed.` (exit 0). It checks version agreement, command lists, the hook, and script syntax; it does not judge rule wording. When you add a release step that keeps slipping, add a check here.
-- Run `install.ps1`; confirm `~/.cursor/commands/*.md` (including `debug.md`, `grill.md`, `submission-init.md`) exist, `~/.agents/skills/security-audit/SKILL.md` (or `~/.cursor/skills/security-audit/SKILL.md`) exists, and the manifest is version **0.3.10**. A second install skips the `npx` download when either skill file is already present.
+- Run `install.ps1`; confirm `~/.cursor/plugins/local/cursor-prime/rules/behavior.mdc` and `skills/debug/SKILL.md`, `skills/grill/SKILL.md`, `skills/submission-init/SKILL.md` exist, `~/.agents/skills/security-audit/SKILL.md` (or `~/.cursor/skills/security-audit/SKILL.md`) exists, and the manifest is version **0.3.11**. A second install skips the `npx` download when either skill file is already present.
 - Confirm this repo has a single originals tree: `payload/`.
-- Open a Cursor chat after User Rules paste; ask for a non-trivial task; confirm `<plan>` and wait for `GO`.
+- Reload the window, open a Cursor chat, ask for a non-trivial task, and confirm `<plan>` and a wait for `GO`.
 - Confirm `/iterate`, `/handoff`, `/debug`, and `/grill` appear; `submission/` is **not** auto-created unless `/submission-init` or an explicit ask.
 
 ## What you should NOT do

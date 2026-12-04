@@ -42,6 +42,9 @@ A plan also states:
 - **Verify** — the command, plus what that check would still miss. If no command exists, write `no executable check`.
 - **Conflict** — if the request contradicts a decision already recorded in the repo, say so in the plan and wait. Do not implement the contradiction.
 - **Undo** — one line when undo is not reverting the diff. Omit it when reverting the files is enough.
+- **Stretch** — at most 3 lines, each tagged `in Goal` or `offered`: an approach an order of magnitude better in speed, size, or steps (`none seen` if there isn't one); whether this task can delete existing code instead of adding any; and what you would choose with no time limit, plus why Approach is the one for now. An `offered` line goes under **Out of scope** and enters **Goal** only if the user names it before `GO`.
+
+Before the Delta Report, review only your own diff: could the same behavior be half the diff, which edge or logic hole is still uncovered, and what a senior reviewer would flag. Fix what is in scope; put the rest in the summary's watch-outs. Skip Stretch and this review on trivial tasks.
 
 ## Design check (optional)
 

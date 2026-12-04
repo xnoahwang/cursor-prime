@@ -1,0 +1,10 @@
+{
+  "plan": "Use when the user asks for a plan or says 先出个计划, 先别改, 规划一下, 怎么做, before a non-trivial change. Write the plan and wait for GO. Do not use for a one-line typo or a pure question.",
+  "delta": "Use when the user asks for a delta report or says 变更报告, 做了哪些改动, 总结一下改了什么. Report the files changed and the verify result for work just finished.",
+  "verify": "Use when the user asks to check the work against the plan or says 有没有跑偏, 对照计划核查. Audit only. Do not edit files.",
+  "iterate": "Use when the user says 继续修到过, 再试一次, 修到测试通过. Repeat the smallest fix and re-run every verify command until they pass or the cap is hit.",
+  "handoff": "Use when the user wants to hand the project over or says 交接, 交给同事, 让别人能接手. Bring the deliverable up to handoff quality.",
+  "debug": "Use when something fails or the user says 有 bug, 报错, 结果不对, 查一下为什么. Reproduce and get evidence before editing.",
+  "grill": "Use when the request is vague or the user says 先对一下需求, 帮我想清楚, 还没定. Ask the open questions before planning. Do not edit files.",
+  "submission-init": "Use only when the user explicitly asks for handover, reflection, or appendix docs, or says 写 submission, handover 文档. Scaffold the submission trio."
+}

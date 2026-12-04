@@ -1,4 +1,4 @@
-#Requires -Version 5.1
+﻿#Requires -Version 5.1
 <#
 .SYNOPSIS
     Repo consistency checks for cursor-prime. Run before every release.
@@ -50,13 +50,14 @@ if ($install -and $agents -and $readme) {
     $found = [ordered]@{}
     if ($install -match "version\s*=\s*'(\d+\.\d+\.\d+)'") { $found['install.ps1 manifest'] = $Matches[1] }
     if ($readme -match '(?m)^### v(\d+\.\d+\.\d+)') { $found['README newest changelog'] = $Matches[1] }
-    # The re-paste line names the last version that changed the rules text; its changelog entry must ask for a re-paste.
-    if ($readme -match 'last version that changed it is \*\*v(\d+\.\d+\.\d+)\*\*') {
+    # The line names the version whose plugin rule replaces the paste; its changelog must say to delete the old one.
+    if ($readme -match 'plugin rule replaces the paste as of \*\*v(\d+\.\d+\.\d+)\*\*') {
         $repaste = $Matches[1]
         $section = [regex]::Match($readme, '(?ms)^### v' + [regex]::Escape($repaste) + '\s*$(.*?)(?=^### |\z)').Groups[1].Value
-        if ($section -match 'Re-paste User Rules') { Pass "README re-paste line points at v$repaste, whose changelog asks for a re-paste" }
-        else { Fail "README re-paste line points at v$repaste, but that changelog entry does not ask for a re-paste" }
-    } else { Fail 'README re-paste line (last version that changed it is **vX**) not found' }
+        if ($repaste -ne $found['install.ps1 manifest']) { Fail "README plugin line points at v$repaste, but install.ps1 is $($found['install.ps1 manifest'])" }
+        elseif ($section -match 'Delete the pasted User Rule') { Pass "README plugin line points at v$repaste, whose changelog says to delete the pasted rule" }
+        else { Fail "README plugin line points at v$repaste, but that changelog entry does not say to delete the pasted rule" }
+    } else { Fail 'README plugin line (plugin rule replaces the paste as of **vX**) not found' }
     # Not \b: it would skip "v0.3.8", since "v0" has no word boundary.
     $agentsVersions = [regex]::Matches($agents, '(?<![\d.])\d+\.\d+\.\d+(?![\d.])') | ForEach-Object { $_.Value } | Sort-Object -Unique
     $found['AGENTS.md'] = ($agentsVersions -join ',')
@@ -89,6 +90,26 @@ if (-not (Test-Path $cmdDir)) {
     }
     if ($missing) { $missing | ForEach-Object { Fail "commands: $_" } }
     else { Pass "commands: all $($names.Count) named in install.ps1, AGENTS.md, README.md" }
+}
+
+# --- The plugin ships every command as a skill, and its version matches ---
+$pluginManifest = Read-RepoFile 'payload\plugin\.cursor-plugin\plugin.json'
+$descJson = Read-RepoFile 'payload\plugin\skill-descriptions.json'
+if ($pluginManifest -and $descJson -and $install -and (Test-Path $cmdDir)) {
+    try {
+        $pj = $pluginManifest | ConvertFrom-Json
+        $dj = $descJson | ConvertFrom-Json
+        $installVer = if ($install -match "version\s*=\s*'(\d+\.\d+\.\d+)'") { $Matches[1] } else { '' }
+        if ($pj.version -eq $installVer) { Pass "plugin.json version $installVer" }
+        else { Fail "plugin.json version is $($pj.version), expected $installVer" }
+        $descNames = @($dj.PSObject.Properties.Name | Sort-Object)
+        $cmdNames = @(Get-ChildItem $cmdDir -Filter '*.md' -File | ForEach-Object { $_.BaseName } | Sort-Object)
+        if (-not (Compare-Object $descNames $cmdNames)) { Pass "skill descriptions match all $($cmdNames.Count) commands" }
+        else { Fail "skill descriptions [$($descNames -join ', ')] vs commands [$($cmdNames -join ', ')]" }
+    } catch { Fail "plugin files do not parse: $($_.Exception.Message)" }
+    $wish = Read-RepoFile 'payload\plugin\skills\wish\SKILL.md'
+    if ($wish -and $wish -match '全面打磨') { Pass 'wish skill names its trigger' }
+    else { Fail 'wish skill missing, or it does not name its trigger' }
 }
 
 # --- Every command the rules point to exists ---
@@ -156,7 +177,7 @@ foreach ($rel in 'install.ps1', 'uninstall.ps1', 'payload\hooks\guard-destructiv
 # --- Sandbox round trip: install / reinstall / uninstall against a fake profile ---
 # USERPROFILE, HOME and GIT_CONFIG_GLOBAL point at a temp folder, and a fake
 # security-audit marker skips npx, so the real profile and git config are not touched.
-# install.ps1 still writes the User Rules text to the real clipboard.
+# install.ps1 writes the User Rules text to the sandbox's ~/.cursor-prime-user-rules.txt.
 
 function Get-HookCommands([string]$Path) {
     if (-not (Test-Path $Path)) { return @() }
@@ -239,8 +260,13 @@ try {
     Assert-That ((Get-HookCommands $hooksPath) -contains $guardHook) 'sandbox B: install creates hooks.json with guard'
     $manifestRepo = (Get-Content (Join-Path $sb '.cursor-prime-manifest.json') -Raw | ConvertFrom-Json).repo
     Assert-That ($manifestRepo -eq $Root) 'sandbox B: manifest records the clone path as repo'
+    $plugin = Join-Path $sb '.cursor\plugins\local\cursor-prime'
+    $planSkill = Get-Content (Join-Path $plugin 'skills\plan\SKILL.md') -Raw -ErrorAction SilentlyContinue
+    Assert-That ((Test-Path (Join-Path $plugin 'rules\behavior.mdc')) -and (([string]$planSkill) -match 'literal word')) 'sandbox B: plugin installs the rule and generates the plan skill from the command'
+    Assert-That (-not (Test-Path (Join-Path $sb '.cursor\rules\behavior.mdc'))) 'sandbox B: no ~/.cursor/rules/behavior.mdc copy'
     $null = Invoke-Sandboxed $sb 'uninstall.ps1' @()
     Assert-That (-not (Test-Path $hooksPath)) 'sandbox B: uninstall deletes the hooks.json it created'
+    Assert-That (-not (Test-Path $plugin)) 'sandbox B: uninstall removes the plugin directory'
 } finally { Remove-Item $sb -Recurse -Force -ErrorAction SilentlyContinue }
 
 # Scenario D: reinstall without -WithHooks keeps the earlier hook and uninstall still removes it.
@@ -280,14 +306,15 @@ try {
     $userIgnore = Join-Path $sb '.gitignore_global'
     Set-Content $userIgnore 'MY-ORIGINAL'
     $null = Invoke-Sandboxed $sb 'install.ps1' @()
-    Add-Content (Join-Path $sb '.cursor\commands\plan.md') 'my own note'
+    $planSkill = Join-Path $sb '.cursor\plugins\local\cursor-prime\skills\plan\SKILL.md'
+    Add-Content $planSkill 'my own note'
     $null = Invoke-Sandboxed $sb 'install.ps1' @('-Force')
-    $baks = @(Get-ChildItem (Join-Path $sb '.cursor\commands') -Filter '*.bak.*' | ForEach-Object { $_.Name })
-    Assert-That (($baks.Count -eq 1) -and ($baks[0] -like 'plan.md.bak.*')) "sandbox E: reinstall backs up only the file the user changed (got: $($baks -join ', '))"
+    $baks = @(Get-ChildItem (Split-Path $planSkill) -Filter '*.bak.*' | ForEach-Object { $_.Name })
+    Assert-That (($baks.Count -eq 1) -and ($baks[0] -like 'SKILL.md.bak.*')) "sandbox E: reinstall backs up only the file the user changed (got: $($baks -join ', '))"
     $null = Invoke-Sandboxed $sb 'uninstall.ps1' @('-RestoreBackups')
     Assert-That ((git config --file $gitFile --get core.excludesfile 2>$null) -eq 'C:\mine\.gitignore') "sandbox E: uninstall after a reinstall restores the user's core.excludesfile"
     Assert-That ((Get-Content $userIgnore -ErrorAction SilentlyContinue | Select-Object -First 1) -eq 'MY-ORIGINAL') "sandbox E: -RestoreBackups after a reinstall restores the user's original file"
-    Assert-That ([string](Get-Content (Join-Path $sb '.cursor\commands\plan.md') -Raw -ErrorAction SilentlyContinue) -match 'my own note') 'sandbox E: -RestoreBackups restores a command file the user edited after the first install'
+    Assert-That ([string](Get-Content $planSkill -Raw -ErrorAction SilentlyContinue) -match 'my own note') 'sandbox E: -RestoreBackups restores a skill file the user edited after the first install'
 } finally { Remove-Item $sb -Recurse -Force -ErrorAction SilentlyContinue }
 
 # Scenario F: upgrading from v0.2.6-v0.3.7, whose guard entry used a different command line.
@@ -316,8 +343,9 @@ try {
     $noNode = "$env:SystemRoot\System32;$env:SystemRoot;$env:SystemRoot\System32\WindowsPowerShell\v1.0;" + (Split-Path (Get-Command git).Source)
     $code = Invoke-Sandboxed $sb 'install.ps1' @() $noNode
     $copied = @(Get-ChildItem (Join-Path $sb '.cursor\commands') -Filter '*.md' -ErrorAction SilentlyContinue).Count
+    $pluginMade = Test-Path (Join-Path $sb '.cursor\plugins\local\cursor-prime')
     $gitSet = git config --file (Join-Path $sb '.gitconfig') --get core.excludesfile 2>$null
-    Assert-That (($code -ne 0) -and ($copied -eq 0) -and -not $gitSet -and -not (Test-Path (Join-Path $sb '.cursor-prime-manifest.json'))) "sandbox G: install without npx fails before copying or configuring anything (exit $code, copied $copied, git '$gitSet')"
+    Assert-That (($code -ne 0) -and ($copied -eq 0) -and -not $pluginMade -and -not $gitSet -and -not (Test-Path (Join-Path $sb '.cursor-prime-manifest.json'))) "sandbox G: install without npx fails before copying or configuring anything (exit $code, copied $copied, plugin $pluginMade, git '$gitSet')"
 } finally { Remove-Item $sb -Recurse -Force -ErrorAction SilentlyContinue }
 
 $afterHash = if (Test-Path $realHooks) { (Get-FileHash $realHooks).Hash } else { 'absent' }
