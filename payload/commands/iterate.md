@@ -1,4 +1,4 @@
-# Loop (fix until verify passes)
+# Iterate (fix until verify passes)
 
 Run a **light loop** in this session: EXECUTE → VERIFY → ITERATE until the plan's hard gate passes or max iterations is reached.
 
@@ -17,16 +17,18 @@ Each iteration:
 3. **DECIDE** —
    - All PASS → print `LOOP DONE`, proceed to Delta Report.
    - Any FAIL and iteration < max → print `ITERATING (n/max)`, update Loop State, go to step 1.
-   - Any FAIL and iteration ≥ max → print `LOOP CAP`, summarize changes, remaining failures, suggest re-plan or manual fix.
+   - Any FAIL and iteration ≥ max → print `LOOP CAP`, summarize changes, remaining failures, suggest re-plan or manual fix. In `progress.md` Loop State record the task, what was asked, and the check that failed.
 
 ## Rules
 
 - One failure per iteration unless the plan explicitly allows batch fixes.
-- If the **same failure** shows up again, add a check that would have caught it (test, lint, or types) before another chat reminder. Change structure when that makes the wrong path harder. First occurrence: still the smallest fix, then re-verify.
+- If the **same failure** shows up again, add a check that would have caught it (test, lint, types, or one line in `AGENTS.md`) before another chat reminder. Change structure when that makes the wrong path harder. First occurrence: still the smallest fix, then re-verify.
+- The same approach failing a second time means the next pass changes the approach and names the class of failure. Do not patch that approach again.
+- A pre-existing issue this change did not introduce is not a failure of this change.
 - Do not expand pre-flight file list without STOP and explain.
 - No soft self-grade (1–10 rubrics) as sole proof when a hard gate exists.
 - Credit guard: context grows each pass — stay surgical.
 
 ## Loop worthiness
 
-If the plan marked loop worthiness FAIL on any of the four checks, warn once before iterating unless the user explicitly sent `/loop`.
+If the plan marked loop worthiness FAIL on any of the four checks, warn once before iterating unless the user explicitly sent `/iterate`.

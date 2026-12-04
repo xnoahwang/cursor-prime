@@ -8,7 +8,9 @@
       - payload\commands\*.md     -> ~/.cursor/commands/   (global slash commands)
       - payload\behavior.mdc      -> ~/.cursor/rules/behavior.mdc (best-effort; see note)
       - payload\gitignore_global  -> ~/.gitignore_global   (+ git config core.excludesfile)
-      - payload\hooks\*           -> ~/.cursor/hooks/      (optional; -WithHooks)
+      - payload\hooks\guard-destructive.ps1 -> ~/.cursor/hooks/ (optional; -WithHooks)
+      - payload\hooks\hooks.json entries merged into ~/.cursor/hooks.json, keeping
+        other tools' hooks (optional; -WithHooks)
 
     Builds paste-ready User Rules (Coding Behavior + Maintainability) from
     payload\behavior.mdc and payload\maintainability.mdc onto the clipboard
@@ -26,7 +28,8 @@
     can undo precisely.
 
 .PARAMETER Force
-    Reinstall even if a manifest already exists.
+    Reinstall even if a manifest already exists. Files the previous manifest
+    lists that this version no longer ships (e.g. a renamed command) are removed.
 
 .PARAMETER WithHooks
     Install optional user-level hooks (~/.cursor/hooks.json) that ask before
@@ -96,29 +99,90 @@ if (Test-Path $cmdSrcDir) {
     }
 }
 
+$HooksJsonPath = Join-Path $HomeDir '.cursor\hooks.json'
+$HooksDir      = Join-Path $HomeDir '.cursor\hooks'
+
 if ($WithHooks) {
-    $Files += @{ Src = 'payload\hooks\hooks.json'; Dst = Join-Path $HomeDir '.cursor\hooks.json' }
     $Files += @{
         Src = 'payload\hooks\guard-destructive.ps1'
-        Dst = Join-Path $HomeDir '.cursor\hooks\guard-destructive.ps1'
+        Dst = Join-Path $HooksDir 'guard-destructive.ps1'
     }
 }
 
-if ((Test-Path $ManifestPath) -and -not $Force) {
-    Warn "Already installed (manifest at $ManifestPath)."
-    Warn "Run .\uninstall.ps1 first, or use -Force to reinstall."
-    exit 1
+# hooks.json is shared with other tools (e.g. rtk), so it is merged entry by entry, never copied over.
+function Merge-HookEntries {
+    param([string]$HooksPath, [string]$PayloadPath)
+
+    $created = -not (Test-Path $HooksPath)
+    $backup  = $null
+    $config  = $null
+    if (-not $created) {
+        $raw = Get-Content $HooksPath -Raw -Encoding UTF8
+        if (-not [string]::IsNullOrWhiteSpace($raw)) {
+            try { $config = $raw | ConvertFrom-Json }
+            catch { throw "$HooksPath is not valid JSON. Fix or move it, then re-run. It was not changed." }
+        }
+        $backup = "$HooksPath.bak.$Timestamp"
+        Copy-Item $HooksPath $backup -Force
+        Log "Backed up: $HooksPath -> $backup"
+    }
+    if (-not $config) { $config = [pscustomobject]@{} }
+    if (-not $config.PSObject.Properties['version']) { $config | Add-Member -NotePropertyName version -NotePropertyValue 1 }
+    if (-not $config.PSObject.Properties['hooks'] -or $null -eq $config.hooks) {
+        $config | Add-Member -NotePropertyName hooks -NotePropertyValue ([pscustomobject]@{}) -Force
+    }
+
+    $owned = @()
+    $payload = Get-Content $PayloadPath -Raw -Encoding UTF8 | ConvertFrom-Json
+    foreach ($evt in $payload.hooks.PSObject.Properties) {
+        $current = $config.hooks.PSObject.Properties[$evt.Name]
+        if ($current -and $null -ne $current.Value -and -not ($current.Value -is [array])) {
+            throw "$HooksPath`: hooks.$($evt.Name) is not an array. It was not changed."
+        }
+        $list = @(if ($current) { $current.Value })
+        foreach ($entry in $evt.Value) {
+            if (-not ($list | Where-Object { $_.command -eq $entry.command })) { $list += $entry }
+            $owned += [pscustomobject]@{ event = $evt.Name; command = $entry.command }
+        }
+        $config.hooks | Add-Member -NotePropertyName $evt.Name -NotePropertyValue $list -Force
+    }
+
+    $dir = Split-Path $HooksPath -Parent
+    if (-not (Test-Path $dir)) { New-Item -ItemType Directory -Force -Path $dir | Out-Null }
+    [IO.File]::WriteAllText($HooksPath, ($config | ConvertTo-Json -Depth 10), (New-Object Text.UTF8Encoding $false))
+    Log "Merged cursor-prime hook into: $HooksPath"
+    return [pscustomobject]@{ path = $HooksPath; backup = $backup; created = $created; entries = $owned }
+}
+
+$previousManifest = $null
+if (Test-Path $ManifestPath) {
+    if (-not $Force) {
+        Warn "Already installed (manifest at $ManifestPath)."
+        Warn "Run .\uninstall.ps1 first, or use -Force to reinstall."
+        exit 1
+    }
+    try { $previousManifest = Get-Content $ManifestPath -Raw -Encoding UTF8 | ConvertFrom-Json }
+    catch { Warn "Previous manifest unreadable; skipping stale-file cleanup." }
 }
 
 foreach ($f in $Files) {
     $src = Join-Path $Repo $f.Src
     if (-not (Test-Path $src)) { throw "Source missing: $src" }
 }
+$hooksPayload = Join-Path $Repo 'payload\hooks\hooks.json'
+if ($WithHooks -and -not (Test-Path $hooksPayload)) { throw "Source missing: $hooksPayload" }
 
 $installedFiles = @()
 
 foreach ($f in $Files) {
     Install-FilePair -SrcRel $f.Src -DstAbs $f.Dst -InstalledList ([ref]$installedFiles)
+}
+
+$hooksRecord = $null
+if ($WithHooks) {
+    $hooksRecord = Merge-HookEntries -HooksPath $HooksJsonPath -PayloadPath $hooksPayload
+} elseif ($previousManifest -and $previousManifest.PSObject.Properties['hooks']) {
+    $hooksRecord = $previousManifest.hooks
 }
 
 $prevExcludes = git config --global --get core.excludesfile 2>$null
@@ -159,6 +223,28 @@ $userRulesFile = Join-Path $HomeDir '.cursor-prime-user-rules.txt'
 Set-Content -Path $userRulesFile -Value $userRulesText -Encoding UTF8
 $installedFiles += [pscustomobject]@{ path = $userRulesFile; backup = $null }
 
+# Files the previous install placed that this install no longer ships (e.g. a renamed command).
+# Runs after every file above is in $installedFiles, so nothing written by this run counts as stale.
+if ($previousManifest) {
+    $currentPaths = @($installedFiles | ForEach-Object { $_.path })
+    foreach ($old in @($previousManifest.files)) {
+        if (-not $old -or $currentPaths -contains $old.path) { continue }
+        $isHookFile = ($old.path -eq $HooksJsonPath) -or $old.path.StartsWith("$HooksDir\", [StringComparison]::OrdinalIgnoreCase)
+        if ($isHookFile) {
+            # Without -WithHooks the old hook stays active; keep it in the manifest so uninstall can still remove it.
+            if (-not $WithHooks) { $installedFiles += $old }
+            continue
+        }
+        if (Test-Path $old.path) {
+            Remove-Item $old.path -Force
+            Log "Removed stale: $($old.path)"
+        }
+    }
+    if (-not $WithHooks -and ($hooksRecord -or ($installedFiles | Where-Object { $_.path -eq $HooksJsonPath }))) {
+        Warn "Hooks from a previous install are still active. Run .\uninstall.ps1 to remove them."
+    }
+}
+
 $clipOk = $false
 try { Set-Clipboard -Value $userRulesText -ErrorAction Stop; $clipOk = $true } catch { $clipOk = $false }
 
@@ -186,10 +272,11 @@ if ($securityAuditSkill) {
 
 $manifest = [pscustomobject]@{
     name         = 'cursor-prime'
-    version      = '0.3.7'
+    version      = '0.3.8'
     installed_at = (Get-Date).ToString('o')
     with_hooks   = [bool]$WithHooks
     files        = $installedFiles
+    hooks        = $hooksRecord
     git_config   = [pscustomobject]@{
         key      = 'core.excludesfile'
         set_to   = $gitignoreGlobal
@@ -201,7 +288,7 @@ $manifest | ConvertTo-Json -Depth 6 | Set-Content -Path $ManifestPath -Encoding 
 Log "Manifest: $ManifestPath"
 
 Write-Host ""
-Log "Global slash commands installed: /plan, /delta, /verify, /loop, /handoff, /debug, /grill, /submission-init (open the command menu to use them)."
+Log "Global slash commands installed: /plan, /delta, /verify, /iterate, /handoff, /debug, /grill, /submission-init (open the command menu to use them)."
 if ($WithHooks) {
     Log "User hooks installed (~/.cursor/hooks.json). Restart Cursor if hooks do not load immediately."
 } else {

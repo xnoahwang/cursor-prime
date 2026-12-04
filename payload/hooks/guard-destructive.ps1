@@ -9,8 +9,8 @@ try {
         exit 0
     }
 
-    $input = $raw | ConvertFrom-Json
-    $command = [string]$input.command
+    $payload = $raw | ConvertFrom-Json
+    $command = [string]$payload.command
 
     $patterns = @(
         'git\s+reset\s+--hard',

@@ -11,6 +11,10 @@
     Backups created at install time are NOT touched unless -RestoreBackups
     is passed.
 
+    ~/.cursor/hooks.json is never deleted wholesale: only cursor-prime's
+    entries are removed, and the file is deleted only if cursor-prime created
+    it and nothing else is left. Its backup is never restored.
+
     Does not clear Customize -> Rules -> User (no file API); remove that
     paste manually if you want a full reset.
 
@@ -46,8 +50,44 @@ if (-not (Test-Path $ManifestPath)) {
 }
 
 $manifest = Get-Content $ManifestPath -Raw | ConvertFrom-Json
+$HooksJsonPath = Join-Path $HomeDir '.cursor\hooks.json'
+
+# hooks.json may hold other tools' hooks (e.g. rtk): remove only cursor-prime's entries.
+# Entries = null means a pre-merge manifest; match the guard script by name instead.
+function Remove-HookEntries {
+    param([string]$HooksPath, $Entries, [bool]$Created)
+
+    if (-not (Test-Path $HooksPath)) { return }
+    try { $config = Get-Content $HooksPath -Raw -Encoding UTF8 | ConvertFrom-Json }
+    catch { Warn "$HooksPath is not valid JSON; left unchanged. Remove the cursor-prime hook by hand."; return }
+    if (-not $config -or -not $config.PSObject.Properties['hooks'] -or $null -eq $config.hooks) { return }
+
+    foreach ($evt in @($config.hooks.PSObject.Properties)) {
+        $keep = @($evt.Value | Where-Object {
+            $command = $_.command
+            if ($null -eq $Entries) { $command -notmatch 'guard-destructive\.ps1' }
+            else { -not ($Entries | Where-Object { $_.event -eq $evt.Name -and $_.command -eq $command }) }
+        })
+        if ($keep.Count -eq 0) { $config.hooks.PSObject.Properties.Remove($evt.Name) }
+        else { $config.hooks | Add-Member -NotePropertyName $evt.Name -NotePropertyValue $keep -Force }
+    }
+
+    if ($Created -and @($config.hooks.PSObject.Properties).Count -eq 0) {
+        Remove-Item $HooksPath -Force
+        Log "Removed: $HooksPath"
+    } else {
+        [IO.File]::WriteAllText($HooksPath, ($config | ConvertTo-Json -Depth 10), (New-Object Text.UTF8Encoding $false))
+        Log "Removed cursor-prime hook from: $HooksPath"
+    }
+}
 
 foreach ($f in $manifest.files) {
+    if ($f.path -eq $HooksJsonPath) {
+        Remove-HookEntries -HooksPath $f.path -Entries $null -Created ($null -eq $f.backup)
+        if ($f.backup -and (Test-Path $f.backup)) { Log "Backup kept (not restored; other hooks may have changed since): $($f.backup)" }
+        continue
+    }
+
     if (Test-Path $f.path) {
         Remove-Item $f.path -Force
         Log "Removed: $($f.path)"
@@ -60,6 +100,14 @@ foreach ($f in $manifest.files) {
         } else {
             Log "Backup kept: $($f.backup)"
         }
+    }
+}
+
+if ($manifest.PSObject.Properties['hooks'] -and $manifest.hooks) {
+    $entries = if ($null -eq $manifest.hooks.entries) { $null } else { @($manifest.hooks.entries) }
+    Remove-HookEntries -HooksPath $manifest.hooks.path -Entries $entries -Created ([bool]$manifest.hooks.created)
+    if ($manifest.hooks.backup -and (Test-Path $manifest.hooks.backup)) {
+        Log "Backup kept (not restored; other hooks may have changed since): $($manifest.hooks.backup)"
     }
 }
 

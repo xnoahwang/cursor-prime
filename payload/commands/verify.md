@@ -36,4 +36,4 @@ Verify Report
 - Shared language: PASS | N/A | FAIL — <glossary clashes, if FAIL>
 ```
 
-Then one sentence: proceed to Delta, fix findings first, send `/loop` to iterate (if hard gate exists and under max iterations), send `/handoff` to raise the bar to tier D, or re-plan.
+Then one sentence: proceed to Delta, fix findings first, send `/iterate` to iterate (if hard gate exists and under max iterations), send `/handoff` to raise the bar to tier D, or re-plan.

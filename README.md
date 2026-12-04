@@ -11,14 +11,14 @@ The coding rules start from Andrej Karpathy's LLM coding guidance. Later version
 1. On Windows, clone this repo and run `.\install.ps1`.
 2. Paste User Rules once (clipboard, or `~/.cursor-prime-user-rules.txt`).
 3. Open a new chat. Plan Gate means the agent prints a `<plan>` and waits for `GO`.
-4. Use `/plan`, `/verify`, and `/loop` when you want them.
+4. Use `/plan`, `/verify`, and `/iterate` when you want them.
 
 ## Why use this?
 
 - **Save credits.** The agent plans before it codes, so you catch wrong directions *before* tokens are spent on wrong implementations.
 - **Honest reporting, not blind trust.** Every non-trivial task ends with a Delta Report (files changed, anything outside plan, verify output) so you can spot drift without reading every diff.
 - **Handoff-ready by default.** User Rules include maintainability standards so new code is documented for the next human and the next AI — tiered so one-line fixes stay cheap.
-- **Light loop discipline.** After `GO`, fix-and-retry with a hard verifier (test/lint/build), iteration cap, and `/loop` — session-only, not overnight automation.
+- **Light loop discipline.** After `GO`, fix-and-retry with a hard verifier (test/lint/build), iteration cap, and `/iterate` — session-only, not overnight automation.
 - **Surgical changes, not drive-by refactors.** Simplicity first, verifiable goals, terse output. No "Great! Let me also refactor this for you" sprawl.
 - **One machine setup.** Clone → `install.ps1` → paste into Customize → Rules → User. Every project uses that paste.
 - **Submission-ready (opt-in).** Templates for Handover / Reflection / Appendix live under `payload/submission/`. **Not** auto-created; use `/submission-init` or ask explicitly. Day-to-day: prefer **inline why-comments**.
@@ -35,6 +35,7 @@ cursor-prime/
 │   ├── commands/                    # global slash commands
 │   ├── hooks/                       # optional -WithHooks
 │   └── submission/                  # Handover, Reflection, Appendix
+├── tests/check.ps1                  # repo consistency checks (not installed)
 ├── README.md / AGENTS.md / LICENSE
 ```
 
@@ -80,14 +81,14 @@ After setup you get:
 **Cursor extras:**
 - **`/plan`** — force the Plan Gate on the current request.
 - **`/verify`** — on-demand audit against the plan and pre-flight list.
-- **`/loop`** — after `GO`, fix-and-retry until verify passes or iteration cap. The same failure twice becomes a check (test, lint, or types) before another reminder.
+- **`/iterate`** — after `GO`, fix-and-retry until verify passes or iteration cap. The same failure twice becomes a check (test, lint, or types) before another reminder.
 - **`/debug`** — systematic debugging: reproduce → minimise → evidence → fix → regression check.
 - **`/grill`** — alignment grilling before planning; optional `CONTEXT.md` terms.
 - **`/handoff`** — raise the bar to tier D: public API docs, module headers, truthful `AGENTS.md` / `README` / `@project`.
 - **`/delta`** — produce a Delta Report for work just done.
 - **`/submission-init`** — **opt-in** scaffold for `submission/` Handover / Reflection / Appendix (off by default).
 - **Security audit skill** — from [cloudflare/security-audit-skill](https://github.com/cloudflare/security-audit-skill). `install.ps1` runs `npx` when both `~/.agents/skills/security-audit/SKILL.md` and `~/.cursor/skills/security-audit/SKILL.md` are missing. The CLI writes the first path; Cursor loads it for every local project. Ask for a security audit to run it. The installer does not audit the repo, and `payload/` does not contain the skill.
-- **Optional hooks** — `-WithHooks` on install asks before destructive shell commands (off by default).
+- **Optional hooks** — `-WithHooks` on install asks before destructive shell commands (off by default). The guard is merged into an existing `~/.cursor/hooks.json`, so other tools' hooks stay. When it matches, Cursor shows its normal run approval; the guard's message text is not displayed.
 - **Global gitignore** — `__pycache__`, `node_modules`, `.venv`, IDE/OS noise, Cursor caches.
 
 ## Karpathy is the starting point
@@ -145,6 +146,8 @@ Optional hooks: `.\install.ps1 -Force -WithHooks`
 
 ## Testing
 
+Repo checks (read-only, no install): `powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\check.ps1`. Pass ends with `All checks passed.`
+
 After install + User Rules paste, start a **new chat**.
 
 ### Plan Gate (non-trivial task)
@@ -168,7 +171,7 @@ Ask a read-only question. **Pass:** direct answer, no wait for `GO`.
 |------|--------|
 | `~/.cursor/commands/*.md` | `payload/commands/*.md` |
 | `~/.cursor/rules/behavior.mdc` | `payload/behavior.mdc` (best-effort) |
-| `~/.cursor/hooks.json` + hooks script | `payload/hooks/*` (only with `-WithHooks`) |
+| `~/.cursor/hooks.json` (entry merged in; uninstall removes only that entry) + hooks script | `payload/hooks/*` (only with `-WithHooks`) |
 | `~/.gitignore_global` | `payload/gitignore_global` |
 | `~/.cursor-prime-user-rules.txt` | generated from `payload/behavior.mdc` + `maintainability.mdc` |
 | `~/.agents/skills/security-audit/` | `npx` when neither this nor `~/.cursor/skills/security-audit/SKILL.md` exists (not removed by uninstall) |
@@ -188,7 +191,7 @@ git pull
 .\install.ps1 -Force
 ```
 
-Re-paste User Rules when the rules text changed. **v0.3.7** changes that text. Re-paste from the clipboard or `~/.cursor-prime-user-rules.txt`.
+Re-paste User Rules when the rules text changed. **v0.3.8** changes that text. Re-paste from the clipboard or `~/.cursor-prime-user-rules.txt`.
 
 ## Uninstall
 
@@ -210,6 +213,17 @@ Removes manifest-listed files and restores `core.excludesfile`. It leaves `~/.ag
 See [AGENTS.md](AGENTS.md).
 
 ## Changelog
+
+### v0.3.8
+- **Plans.** A duration in the request or the model's estimate is inherited from human typing speed. The plan names the real constraint, the inherited step, and the missing check. Goal stays what was asked. A wider outcome is one line under Out of scope.
+- **Review.** Every plan states Risk (`low` / `medium` / `high`) from the change. Verify names what the check would still miss. `GO` stays required. The same approach failing twice changes the approach. A repeated comment becomes a test, a lint, or one line in `AGENTS.md`. At the loop cap, `progress.md` records the task, what was asked, and the check that failed.
+- **Fresh review.** A `high`-risk plan ends with one review in a fresh context (a subagent given only the Goal and the diff), plus a security review when auth, secrets, or trust-boundary input change. A re-review covers only the new diff.
+- **Repo checks.** `tests/check.ps1` checks version agreement, command lists, the hook, script syntax, and an install / reinstall / uninstall round trip against a temp profile. Run it before a release.
+- **`/loop` is now `/iterate`.** Cursor ships a built-in `/loop` skill (repeat on an interval). `install.ps1 -Force` removes the old `loop.md`.
+- **Hooks merge.** `-WithHooks` merges the guard into an existing `~/.cursor/hooks.json` instead of overwriting it, and uninstall removes only that entry. A JSON file it cannot parse stops the install unchanged.
+- **Workflow skills.** Invoking a workflow skill such as pstack `/poteto-mode` gets one `<plan>` + `GO` at the start; then it runs its own process inside that scope. Overnight runs only when asked.
+- **Hooks.** `hooks.json` starts the guard through `powershell -ExecutionPolicy Bypass -File`, so Windows runs it instead of opening it. The guard no longer assigns to PowerShell's automatic `$input`.
+- **Re-install + re-paste User Rules** required (`install.ps1 -Force`). Copy from the clipboard or `~/.cursor-prime-user-rules.txt`.
 
 ### v0.3.7
 - **README.** The opening says a non-trivial task starts with a plan, waits for `GO`, and ends with a Delta Report, and that the User Rules paste is what turns the rules on. "Karpathy is the starting point" lists what later versions kept and left out.

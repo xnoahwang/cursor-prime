@@ -18,7 +18,7 @@ If the fix needs non-trivial file edits, output a short `<plan>` (Goal / Approac
 ## After the fix
 
 - Verify Receipt with transcript.
-- If still failing and under max iterations, offer `/loop` (one failure per pass).
+- If still failing and under max iterations, offer `/iterate` (one failure per pass).
 - Delta Report when the debugging task is done.
 
 ## Do not

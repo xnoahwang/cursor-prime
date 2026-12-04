@@ -3,7 +3,7 @@
   "hooks": {
     "beforeShellExecution": [
       {
-        "command": "./hooks/guard-destructive.ps1"
+        "command": "powershell -NoProfile -ExecutionPolicy Bypass -File ./hooks/guard-destructive.ps1"
       }
     ]
   }

@@ -33,6 +33,14 @@ Reading files and answering questions does NOT require a plan. Exploration reads
 
 If you already started editing without a plan, STOP immediately, output the plan, and wait for `GO` before further edits.
 
+A plan also states:
+
+- **Risk** — `low`, `medium`, or `high`, from the change. High is auth, billing, CI, an installer, or a pattern other code will copy. `GO` is still required.
+- **Duration** — when the request or your estimate names one (a sprint, three weeks, "30 days instead of 90"), treat it as inherited from human typing. **Design notes** gets one line: the real external constraint (start that now), the inherited step sized for typing (drop it unless the user keeps it), and the missing check (put that check in **Verify**). Do not shrink **Goal** because the duration sounds long. Do not widen **Goal**. A wider outcome is one line under **Out of scope**, and enters **Goal** only if the user says so before `GO`.
+- **Verify** — the command, plus what that check would still miss. If no command exists, write `no executable check`.
+- **Conflict** — if the request contradicts a decision already recorded in the repo, say so in the plan and wait. Do not implement the contradiction.
+- **Undo** — one line when undo is not reverting the diff. Omit it when reverting the files is enough.
+
 ## Design check (optional)
 
 Before the implementation `<plan>`, when the request is **ambiguous**, **greenfield**, or clearly **workflow-scale**, briefly refine intent:
@@ -119,7 +127,7 @@ When hunting a bug (or the user runs `/debug`), before broad edits:
 5. **Fix** — only then change code.
 6. **Regression check** — re-run the failing verify; add or extend a test when the project already has a harness and the bug could return.
 
-Do not spray unrelated changes hoping the bug disappears. `/loop` still applies after a fix if verify fails.
+Do not spray unrelated changes hoping the bug disappears. `/iterate` still applies after a fix if verify fails.
 
 ## Verify Receipt
 When claiming verification, paste the exact command you ran and its exact output (or relevant tail).
@@ -128,18 +136,23 @@ Prefer verify commands documented in `@project` when available.
 
 **Hard verifier:** For non-trivial tasks, you must **run** the plan's verify command(s) before declaring done. Inspection-only or self-graded passes are not valid when a hard gate exists (test, lint, build, typecheck). No transcript = not done.
 
+**Fresh review:** When the plan's Risk is `high`, before the Delta Report run one review in a fresh context: a subagent that gets only the plan's Goal and the diff, not this chat (in Cursor, a Bugbot or Security Review subagent). When the change touches auth, secrets, or input at a trust boundary, also run a security review. Fix each finding or state why it stands, and list them under Verify in the Delta Report. One pass by default; a re-review covers only the new diff.
+
 ## Loop Discipline (light loop)
 
 Session-only fix-and-retry after Plan Gate `GO` — not unattended cron or overnight automation.
 
 ### Iterate until pass or cap
-When verify FAILs and the user wants another pass (or sent `/loop`):
+When verify FAILs and the user wants another pass (or sent `/iterate`):
 1. Pick the **single highest-impact** failure.
 2. Make the **smallest** change that addresses it.
 3. Re-run **all** verify commands from the plan.
 4. Repeat until all PASS or **max iterations** reached (default **8**; plan or user may set lower).
 
-On cap: STOP, summarize what changed and what still fails, update `progress.md` Loop State if pausing. Do not silently continue.
+On cap: STOP, summarize what changed and what still fails, update `progress.md` Loop State. Record the task, what was asked, and the check that failed. Do not silently continue.
+
+### Same approach
+The same approach failing twice means the next pass changes the approach and names the class of failure. Do not patch that approach again. A pre-existing issue this change did not introduce is not a failure of this change. When the same comment keeps coming back, write it into a test, a lint, or one line in `AGENTS.md`.
 
 ### Loop worthiness
 Before proposing iterate-until-green on `workflow-scale` tasks, all four must be true:
@@ -148,13 +161,22 @@ Before proposing iterate-until-green on `workflow-scale` tasks, all four must be
 - Agent can finish end-to-end without mid-task human steps
 - Done is objective, not taste
 
-If any is false: one plan + GO + single execution pass unless the user explicitly sends `/loop`.
+If any is false: one plan + GO + single execution pass unless the user explicitly sends `/iterate`.
 
 ### Loop state
-During multi-iteration work, update `progress.md` **Loop State** when stopping at iteration cap or before pausing mid-task.
+During multi-iteration work, update `progress.md` **Loop State** when stopping at iteration cap or before pausing mid-task. At the cap, include the task, what was asked, and the check that failed.
 
 ### Credit guard
 Each iteration re-sends growing context. Fix one failure per pass; no parallel fix attempts unless the plan says so.
+
+## Other workflow skills
+
+When the user invokes a workflow skill that runs its own process (for example pstack `/poteto-mode`), gate once at the start and let it run inside the plan:
+
+- First output the `<plan>` (name the skill's playbook in **Approach**) and wait for `GO`.
+- After `GO`, follow the skill's process inside the plan's scope without asking per step. Its own pauses before irreversible actions still apply.
+- Unattended or overnight runs only when the user says so in that request ("going to bed", "run until done").
+- Leaving the plan's scope means STOP and re-plan. Finish with the Delta Report.
 
 ## Edge Case Checklist
 Before declaring a non-trivial task done, for each new public function, CLI command, or HTTP endpoint, briefly note (one line each):
