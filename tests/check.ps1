@@ -49,8 +49,14 @@ $readme  = Read-RepoFile 'README.md'
 if ($install -and $agents -and $readme) {
     $found = [ordered]@{}
     if ($install -match "version\s*=\s*'(\d+\.\d+\.\d+)'") { $found['install.ps1 manifest'] = $Matches[1] }
-    if ($readme -match '\*\*v(\d+\.\d+\.\d+)\*\* changes that text') { $found['README re-paste line'] = $Matches[1] }
     if ($readme -match '(?m)^### v(\d+\.\d+\.\d+)') { $found['README newest changelog'] = $Matches[1] }
+    # The re-paste line names the last version that changed the rules text; its changelog entry must ask for a re-paste.
+    if ($readme -match 'last version that changed it is \*\*v(\d+\.\d+\.\d+)\*\*') {
+        $repaste = $Matches[1]
+        $section = [regex]::Match($readme, '(?ms)^### v' + [regex]::Escape($repaste) + '\s*$(.*?)(?=^### |\z)').Groups[1].Value
+        if ($section -match 'Re-paste User Rules') { Pass "README re-paste line points at v$repaste, whose changelog asks for a re-paste" }
+        else { Fail "README re-paste line points at v$repaste, but that changelog entry does not ask for a re-paste" }
+    } else { Fail 'README re-paste line (last version that changed it is **vX**) not found' }
     # Not \b: it would skip "v0.3.8", since "v0" has no word boundary.
     $agentsVersions = [regex]::Matches($agents, '(?<![\d.])\d+\.\d+\.\d+(?![\d.])') | ForEach-Object { $_.Value } | Sort-Object -Unique
     $found['AGENTS.md'] = ($agentsVersions -join ',')
@@ -58,7 +64,7 @@ if ($install -and $agents -and $readme) {
     $expected = $found['install.ps1 manifest']
     if (-not $expected) {
         Fail 'version: no manifest version in install.ps1'
-    } elseif ($found.Count -lt 4) {
+    } elseif ($found.Count -lt 3) {
         Fail "version: could not locate every version string (found: $(($found.Keys) -join ', '))"
     } else {
         $bad = $found.GetEnumerator() | Where-Object { $_.Value -ne $expected }
@@ -112,21 +118,28 @@ if ($hooksJson) {
 }
 $guard = Join-Path $Root 'payload\hooks\guard-destructive.ps1'
 if (Test-Path $guard) {
-    $cases = @(
-        @{ Command = 'git reset --hard'; Expect = 'ask'   },
-        @{ Command = 'git status';       Expect = 'allow' }
+    $askCases = @(
+        'git reset --hard', 'git push --force', 'git push origin main -f', 'git push --force-with-lease',
+        'git clean -fd', 'git clean -xfd', 'git clean -f -d', 'git checkout -- .', 'git restore .',
+        'git branch -D main', 'git stash drop', 'git stash clear',
+        'Remove-Item -Recurse -Force x', 'Remove-Item x -Force -Recurse', 'ri x -r -fo',
+        'rm -rf x', 'rm -fr x', 'rm -r -f x', 'rd /s /q x', 'rmdir /s /q x', 'del /f /s x', 'del /s /q x'
     )
+    $allowCases = @(
+        'git status', 'git push', 'git restore --staged x', 'git branch -d main', 'git clean -n',
+        'Remove-Item x -Force', 'Remove-Item x -Recurse', 'Remove-Item x -ErrorAction SilentlyContinue -Force',
+        'rm x', 'Get-ChildItem -Recurse -Filter *.md'
+    )
+    $cases = @($askCases | ForEach-Object { @{ Command = $_; Expect = 'ask' } }) + @($allowCases | ForEach-Object { @{ Command = $_; Expect = 'allow' } })
+    $wrong = @()
     foreach ($c in $cases) {
         $stdin = @{ command = $c.Command } | ConvertTo-Json -Compress
         $raw = $stdin | powershell -NoProfile -ExecutionPolicy Bypass -File $guard
-        try {
-            $got = ($raw | ConvertFrom-Json).permission
-            if ($got -eq $c.Expect) { Pass "guard: '$($c.Command)' -> $got" }
-            else { Fail "guard: '$($c.Command)' -> $got, expected $($c.Expect)" }
-        } catch {
-            Fail "guard: '$($c.Command)' output is not JSON: $raw"
-        }
+        try { $got = ($raw | ConvertFrom-Json).permission } catch { $got = "non-JSON output: $raw" }
+        if ($got -ne $c.Expect) { $wrong += "'$($c.Command)' -> $got, expected $($c.Expect)" }
     }
+    if ($wrong) { $wrong | ForEach-Object { Fail "guard: $_" } }
+    else { Pass "guard: $($askCases.Count) destructive commands ask, $($allowCases.Count) safe ones allow" }
 } else {
     Fail 'missing file: payload\hooks\guard-destructive.ps1'
 }
@@ -151,12 +164,15 @@ function Get-HookCommands([string]$Path) {
     return @(foreach ($evt in $config.hooks.PSObject.Properties) { foreach ($e in $evt.Value) { "$($evt.Name)|$($e.command)" } })
 }
 
-function Invoke-Sandboxed([string]$Sandbox, [string]$Script, [string[]]$ScriptArgs) {
-    $saved = @{ USERPROFILE = $env:USERPROFILE; HOME = $env:HOME; GIT_CONFIG_GLOBAL = $env:GIT_CONFIG_GLOBAL }
+function Invoke-Sandboxed([string]$Sandbox, [string]$Script, [string[]]$ScriptArgs, [string]$PathOverride) {
+    $saved = @{ USERPROFILE = $env:USERPROFILE; HOME = $env:HOME; GIT_CONFIG_GLOBAL = $env:GIT_CONFIG_GLOBAL; PATH = $env:PATH }
+    # PowerShell 5.1 turns a failing script's stderr into a terminating error under 'Stop'; a failed install is a result here.
+    $ErrorActionPreference = 'Continue'
     try {
         $env:USERPROFILE = $Sandbox
         $env:HOME = $Sandbox
         $env:GIT_CONFIG_GLOBAL = Join-Path $Sandbox '.gitconfig'
+        if ($PathOverride) { $env:PATH = $PathOverride }
         $script:LastSandboxOutput = (& powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $Root $Script) @ScriptArgs 2>&1 | Out-String)
         return $LASTEXITCODE
     } finally {
@@ -190,15 +206,19 @@ try {
     Set-Content $hooksPath '{"version":1,"hooks":{"preToolUse":[{"command":"foreign-tool hook","matcher":"Shell"}]}}'
     $stale = Join-Path $sb '.cursor\commands\loop.md'
     Set-Content $stale 'old command'
+    $staleRule = Join-Path $sb '.cursor\rules\behavior.mdc'
+    New-Item -ItemType Directory -Force (Split-Path $staleRule) | Out-Null
+    Set-Content $staleRule 'old rule copy'
     [pscustomobject]@{
-        name = 'cursor-prime'; version = '0.0.0'; files = @([pscustomobject]@{ path = $stale; backup = $null })
+        name = 'cursor-prime'; version = '0.0.0'
+        files = @([pscustomobject]@{ path = $stale; backup = $null }, [pscustomobject]@{ path = $staleRule; backup = $null })
         git_config = [pscustomobject]@{ key = 'core.excludesfile'; set_to = 'x'; previous = $null }
     } | ConvertTo-Json -Depth 5 | Set-Content (Join-Path $sb '.cursor-prime-manifest.json')
 
     $code = Invoke-Sandboxed $sb 'install.ps1' @('-Force', '-WithHooks')
     $cmds = Get-HookCommands $hooksPath
     Assert-That ($code -eq 0) "sandbox A: install -WithHooks exits 0 (got $code)"
-    Assert-That (-not (Test-Path $stale)) 'sandbox A: stale command from previous manifest removed'
+    Assert-That (-not (Test-Path $stale) -and -not (Test-Path $staleRule)) 'sandbox A: stale command and old rules/behavior.mdc copy removed'
     Assert-That (($cmds -contains $foreign) -and ($cmds -contains $guardHook)) 'sandbox A: foreign hook kept, guard merged in'
 
     $null = Invoke-Sandboxed $sb 'install.ps1' @('-Force', '-WithHooks')
@@ -250,6 +270,54 @@ try {
     $null = Invoke-Sandboxed $sb 'uninstall.ps1' @()
     $cmds = Get-HookCommands $hooksPath
     Assert-That ((Test-Path $hooksPath) -and ($cmds -contains $foreign) -and -not ($cmds -contains $guardHook)) 'sandbox C: legacy manifest uninstall keeps foreign hook, removes guard'
+} finally { Remove-Item $sb -Recurse -Force -ErrorAction SilentlyContinue }
+
+# Scenario E: the user's own settings survive a reinstall: git excludesfile, originals for -RestoreBackups, edits.
+$sb = New-Sandbox
+try {
+    $gitFile = Join-Path $sb '.gitconfig'
+    git config --file $gitFile core.excludesfile 'C:\mine\.gitignore'
+    $userIgnore = Join-Path $sb '.gitignore_global'
+    Set-Content $userIgnore 'MY-ORIGINAL'
+    $null = Invoke-Sandboxed $sb 'install.ps1' @()
+    Add-Content (Join-Path $sb '.cursor\commands\plan.md') 'my own note'
+    $null = Invoke-Sandboxed $sb 'install.ps1' @('-Force')
+    $baks = @(Get-ChildItem (Join-Path $sb '.cursor\commands') -Filter '*.bak.*' | ForEach-Object { $_.Name })
+    Assert-That (($baks.Count -eq 1) -and ($baks[0] -like 'plan.md.bak.*')) "sandbox E: reinstall backs up only the file the user changed (got: $($baks -join ', '))"
+    $null = Invoke-Sandboxed $sb 'uninstall.ps1' @('-RestoreBackups')
+    Assert-That ((git config --file $gitFile --get core.excludesfile 2>$null) -eq 'C:\mine\.gitignore') "sandbox E: uninstall after a reinstall restores the user's core.excludesfile"
+    Assert-That ((Get-Content $userIgnore -ErrorAction SilentlyContinue | Select-Object -First 1) -eq 'MY-ORIGINAL') "sandbox E: -RestoreBackups after a reinstall restores the user's original file"
+    Assert-That ([string](Get-Content (Join-Path $sb '.cursor\commands\plan.md') -Raw -ErrorAction SilentlyContinue) -match 'my own note') 'sandbox E: -RestoreBackups restores a command file the user edited after the first install'
+} finally { Remove-Item $sb -Recurse -Force -ErrorAction SilentlyContinue }
+
+# Scenario F: upgrading from v0.2.6-v0.3.7, whose guard entry used a different command line.
+$sb = New-Sandbox
+try {
+    $hooksPath = Join-Path $sb '.cursor\hooks.json'
+    $oldGuard = Join-Path $sb '.cursor\hooks\guard-destructive.ps1'
+    New-Item -ItemType Directory -Force (Split-Path $oldGuard) | Out-Null
+    Set-Content $oldGuard 'old guard'
+    Set-Content $hooksPath '{"version":1,"hooks":{"beforeShellExecution":[{"command":"./hooks/guard-destructive.ps1"}]}}'
+    [pscustomobject]@{
+        name = 'cursor-prime'; version = '0.3.7'
+        files = @([pscustomobject]@{ path = $hooksPath; backup = $null }, [pscustomobject]@{ path = $oldGuard; backup = $null })
+        git_config = [pscustomobject]@{ key = 'core.excludesfile'; set_to = 'x'; previous = $null }
+    } | ConvertTo-Json -Depth 5 | Set-Content (Join-Path $sb '.cursor-prime-manifest.json')
+    $null = Invoke-Sandboxed $sb 'install.ps1' @('-Force', '-WithHooks')
+    Assert-That (((Get-HookCommands $hooksPath) -join ';') -eq $guardHook) 'sandbox F: upgrade replaces the old guard entry instead of adding a second'
+    $null = Invoke-Sandboxed $sb 'uninstall.ps1' @()
+    Assert-That (@(Get-HookCommands $hooksPath | Where-Object { $_ -match 'guard-destructive' }).Count -eq 0) 'sandbox F: uninstall after the upgrade leaves no guard entry'
+} finally { Remove-Item $sb -Recurse -Force -ErrorAction SilentlyContinue }
+
+# Scenario G: no Node.js, so npx is missing; install must fail before changing anything.
+$sb = New-Sandbox
+try {
+    Remove-Item (Join-Path $sb '.agents') -Recurse -Force
+    $noNode = "$env:SystemRoot\System32;$env:SystemRoot;$env:SystemRoot\System32\WindowsPowerShell\v1.0;" + (Split-Path (Get-Command git).Source)
+    $code = Invoke-Sandboxed $sb 'install.ps1' @() $noNode
+    $copied = @(Get-ChildItem (Join-Path $sb '.cursor\commands') -Filter '*.md' -ErrorAction SilentlyContinue).Count
+    $gitSet = git config --file (Join-Path $sb '.gitconfig') --get core.excludesfile 2>$null
+    Assert-That (($code -ne 0) -and ($copied -eq 0) -and -not $gitSet -and -not (Test-Path (Join-Path $sb '.cursor-prime-manifest.json'))) "sandbox G: install without npx fails before copying or configuring anything (exit $code, copied $copied, git '$gitSet')"
 } finally { Remove-Item $sb -Recurse -Force -ErrorAction SilentlyContinue }
 
 $afterHash = if (Test-Path $realHooks) { (Get-FileHash $realHooks).Hash } else { 'absent' }

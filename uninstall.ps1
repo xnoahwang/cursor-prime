@@ -5,8 +5,9 @@
 
 .DESCRIPTION
     Reads ~/.cursor-prime-manifest.json (written by install.ps1) and removes
-    the files it installed (global commands, the best-effort global behavior
-    rule, User Rules backup text, and the global gitignore). Restores the
+    the files it installed (global commands, User Rules backup text, the
+    global gitignore, and the ~/.cursor/rules/behavior.mdc copy that
+    versions before 0.3.10 placed). Restores the
     previous git core.excludesfile value, or unsets it if there was none.
     Backups created at install time are NOT touched unless -RestoreBackups
     is passed.

@@ -6,7 +6,6 @@
 .DESCRIPTION
     Copies payload originals into the user profile:
       - payload\commands\*.md     -> ~/.cursor/commands/   (global slash commands)
-      - payload\behavior.mdc      -> ~/.cursor/rules/behavior.mdc (best-effort; see note)
       - payload\gitignore_global  -> ~/.gitignore_global   (+ git config core.excludesfile)
       - payload\hooks\guard-destructive.ps1 -> ~/.cursor/hooks/ (optional; -WithHooks)
       - payload\hooks\hooks.json entries merged into ~/.cursor/hooks.json, keeping
@@ -62,7 +61,8 @@ function Install-FilePair {
     param(
         [string]$SrcRel,
         [string]$DstAbs,
-        [ref]$InstalledList
+        [ref]$InstalledList,
+        $Previous
     )
     $src = Join-Path $Repo $SrcRel
     if (-not (Test-Path $src)) { throw "Source missing: $src" }
@@ -72,22 +72,29 @@ function Install-FilePair {
         New-Item -ItemType Directory -Force -Path $dstDir | Out-Null
     }
 
+    # A file an earlier install placed keeps that install's backup, which is the user's original.
+    # The copy on disk is backed up again only if the user changed it since.
     $backup = $null
+    if ($Previous) { $backup = $Previous.backup }
     if (Test-Path $DstAbs) {
-        $backup = "$DstAbs.bak.$Timestamp"
-        Copy-Item $DstAbs $backup -Force
-        Log "Backed up: $DstAbs -> $backup"
+        $onDisk = (Get-FileHash $DstAbs).Hash
+        $untouched = $Previous -and ($onDisk -eq $Previous.hash -or $onDisk -eq (Get-FileHash $src).Hash)
+        if (-not $untouched) {
+            $copy = "$DstAbs.bak.$Timestamp"
+            Copy-Item $DstAbs $copy -Force
+            Log "Backed up: $DstAbs -> $copy"
+            if (-not $backup) { $backup = $copy }
+        }
     }
 
     Copy-Item $src $DstAbs -Force
     Log "Installed: $DstAbs"
 
-    $InstalledList.Value += [pscustomobject]@{ path = $DstAbs; backup = $backup }
+    $InstalledList.Value += [pscustomobject]@{ path = $DstAbs; backup = $backup; hash = (Get-FileHash $DstAbs).Hash }
 }
 
 $Files = @(
-    @{ Src = 'payload\behavior.mdc';     Dst = Join-Path $HomeDir '.cursor\rules\behavior.mdc' }
-    @{ Src = 'payload\gitignore_global'; Dst = Join-Path $HomeDir '.gitignore_global'          }
+    @{ Src = 'payload\gitignore_global'; Dst = Join-Path $HomeDir '.gitignore_global' }
 )
 
 $cmdSrcDir = Join-Path $Repo 'payload\commands'
@@ -141,6 +148,9 @@ function Merge-HookEntries {
             throw "$HooksPath`: hooks.$($evt.Name) is not an array. It was not changed."
         }
         $list = @(if ($current) { $current.Value })
+        # An older cursor-prime wrote the guard with a different command line; keeping it would run the guard twice.
+        $payloadCommands = @($evt.Value | ForEach-Object { $_.command })
+        $list = @($list | Where-Object { $_.command -notmatch 'guard-destructive\.ps1' -or $payloadCommands -contains $_.command })
         foreach ($entry in $evt.Value) {
             if (-not ($list | Where-Object { $_.command -eq $entry.command })) { $list += $entry }
             $owned += [pscustomobject]@{ event = $evt.Name; command = $entry.command }
@@ -173,10 +183,39 @@ foreach ($f in $Files) {
 $hooksPayload = Join-Path $Repo 'payload\hooks\hooks.json'
 if ($WithHooks -and -not (Test-Path $hooksPayload)) { throw "Source missing: $hooksPayload" }
 
+# Global skill, every project. Not listed in the manifest: uninstall must not delete it.
+# npx skills writes Cursor's global copy under ~/.agents/skills. Cursor also reads ~/.cursor/skills.
+# Runs before anything is copied, so a failed npx leaves the machine unchanged.
+$securityAuditMarkers = @(
+    (Join-Path $HomeDir '.agents\skills\security-audit\SKILL.md'),
+    (Join-Path $HomeDir '.cursor\skills\security-audit\SKILL.md')
+)
+$securityAuditSkill = $securityAuditMarkers | Where-Object { Test-Path $_ } | Select-Object -First 1
+if ($securityAuditSkill) {
+    Log "Security audit skill already present: $securityAuditSkill"
+} else {
+    Log "Installing global security audit skill (npx)..."
+    if (-not (Get-Command npx -ErrorAction SilentlyContinue)) {
+        throw "npx not found. Install Node.js (for npx), then re-run. Nothing was changed."
+    }
+    & npx --yes skills add https://github.com/cloudflare/security-audit-skill --skill security-audit --global --agent cursor --yes --copy
+    if ($LASTEXITCODE -ne 0) {
+        throw "Security audit skill install failed (npx exit $LASTEXITCODE). Nothing else was changed."
+    }
+    $securityAuditSkill = $securityAuditMarkers | Where-Object { Test-Path $_ } | Select-Object -First 1
+    if (-not $securityAuditSkill) {
+        throw "Security audit skill install finished but marker missing: $($securityAuditMarkers -join ' or ')"
+    }
+    Log "Installed: $securityAuditSkill"
+}
+
+$previousFiles = @{}
+if ($previousManifest) { foreach ($old in @($previousManifest.files)) { if ($old) { $previousFiles[$old.path] = $old } } }
+
 $installedFiles = @()
 
 foreach ($f in $Files) {
-    Install-FilePair -SrcRel $f.Src -DstAbs $f.Dst -InstalledList ([ref]$installedFiles)
+    Install-FilePair -SrcRel $f.Src -DstAbs $f.Dst -InstalledList ([ref]$installedFiles) -Previous $previousFiles[$f.Dst]
 }
 
 $hooksRecord = $null
@@ -188,6 +227,8 @@ if ($WithHooks) {
 
 $prevExcludes = git config --global --get core.excludesfile 2>$null
 if (-not $prevExcludes) { $prevExcludes = $null }
+# On a reinstall the current value is our own; the user's value is the one the first install recorded.
+if ($previousManifest -and $prevExcludes -eq $previousManifest.git_config.set_to) { $prevExcludes = $previousManifest.git_config.previous }
 
 $gitignoreGlobal = Join-Path $HomeDir '.gitignore_global'
 git config --global core.excludesfile $gitignoreGlobal
@@ -249,31 +290,9 @@ if ($previousManifest) {
 $clipOk = $false
 try { Set-Clipboard -Value $userRulesText -ErrorAction Stop; $clipOk = $true } catch { $clipOk = $false }
 
-# Global skill, every project. Not listed in the manifest: uninstall must not delete it.
-# npx skills writes Cursor's global copy under ~/.agents/skills. Cursor also reads ~/.cursor/skills.
-$securityAuditMarkers = @(
-    (Join-Path $HomeDir '.agents\skills\security-audit\SKILL.md'),
-    (Join-Path $HomeDir '.cursor\skills\security-audit\SKILL.md')
-)
-$securityAuditSkill = $securityAuditMarkers | Where-Object { Test-Path $_ } | Select-Object -First 1
-if ($securityAuditSkill) {
-    Log "Security audit skill already present: $securityAuditSkill"
-} else {
-    Log "Installing global security audit skill (npx)..."
-    & npx --yes skills add https://github.com/cloudflare/security-audit-skill --skill security-audit --global --agent cursor --yes --copy
-    if ($LASTEXITCODE -ne 0) {
-        throw "Security audit skill install failed (npx exit $LASTEXITCODE)."
-    }
-    $securityAuditSkill = $securityAuditMarkers | Where-Object { Test-Path $_ } | Select-Object -First 1
-    if (-not $securityAuditSkill) {
-        throw "Security audit skill install finished but marker missing: $($securityAuditMarkers -join ' or ')"
-    }
-    Log "Installed: $securityAuditSkill"
-}
-
 $manifest = [pscustomobject]@{
     name         = 'cursor-prime'
-    version      = '0.3.9'
+    version      = '0.3.10'
     installed_at = (Get-Date).ToString('o')
     repo         = $Repo
     with_hooks   = [bool]$WithHooks

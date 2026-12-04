@@ -49,7 +49,6 @@ Cursor has **no reliable global rules file** — that's a [known limitation](htt
 |---|---|---|---|
 | User Rules (Customize → Rules → User) | global | manual paste | ✅ reliable (no file API) |
 | Global slash commands `~/.cursor/commands/*.md` | global | `install.ps1` | ✅ reliable |
-| `~/.cursor/rules/behavior.mdc` | global | `install.ps1` (best-effort) | ⚠️ version-dependent |
 | `~/.gitignore_global` | global | `install.ps1` | ✅ reliable |
 | Security audit skill `~/.agents/skills/security-audit/` | global | `install.ps1` via `npx` when missing | ✅ on demand (does not run an audit by itself) |
 
@@ -137,7 +136,7 @@ cd $env:USERPROFILE\cursor-prime
 powershell -ExecutionPolicy Bypass -File .\install.ps1
 ```
 
-This installs global slash commands, the global gitignore, and a best-effort `~/.cursor/rules/behavior.mdc`. It **copies User Rules text to your clipboard** (backup: `~/.cursor-prime-user-rules.txt`). If the security-audit skill is missing, the installer adds it. The skill runs only when you ask for a security audit, and uninstall leaves it in place.
+This installs global slash commands and the global gitignore. It **copies User Rules text to your clipboard** (backup: `~/.cursor-prime-user-rules.txt`). If the security-audit skill is missing, the installer adds it. The skill runs only when you ask for a security audit, and uninstall leaves it in place.
 
 Reinstall: `.\install.ps1 -Force`  
 Optional hooks: `.\install.ps1 -Force -WithHooks`
@@ -170,7 +169,6 @@ Ask a read-only question. **Pass:** direct answer, no wait for `GO`.
 | Path | Source |
 |------|--------|
 | `~/.cursor/commands/*.md` | `payload/commands/*.md` |
-| `~/.cursor/rules/behavior.mdc` | `payload/behavior.mdc` (best-effort) |
 | `~/.cursor/hooks.json` (entry merged in; uninstall removes only that entry) + hooks script | `payload/hooks/*` (only with `-WithHooks`) |
 | `~/.gitignore_global` | `payload/gitignore_global` |
 | `~/.cursor-prime-user-rules.txt` | generated from `payload/behavior.mdc` + `maintainability.mdc` |
@@ -191,7 +189,7 @@ git pull
 .\install.ps1 -Force
 ```
 
-Re-paste User Rules when the rules text changed. **v0.3.9** changes that text. Re-paste from the clipboard or `~/.cursor-prime-user-rules.txt`.
+Re-paste User Rules when the rules text changed. The last version that changed it is **v0.3.9**. Re-paste from the clipboard or `~/.cursor-prime-user-rules.txt`.
 
 ## Uninstall
 
@@ -213,6 +211,14 @@ Removes manifest-listed files and restores `core.excludesfile`. It leaves `~/.ag
 See [AGENTS.md](AGENTS.md).
 
 ## Changelog
+
+### v0.3.10
+- **Reinstall keeps your originals.** A reinstall no longer records cursor-prime's own `core.excludesfile` as "previous", so uninstall restores the value you had before the first install. Files an earlier install placed keep that install's backup, so `-RestoreBackups` brings back your original, not an older cursor-prime copy. A file you edited since gets a fresh backup; untouched files get none, so `.bak` files stop piling up.
+- **Upgrade from v0.2.6-v0.3.7 hooks.** `-WithHooks` replaces the old guard entry (`./hooks/guard-destructive.ps1`) instead of running the guard twice.
+- **No half installs.** The security-audit skill (`npx`) is installed first; without Node.js the installer stops before changing anything.
+- **Guard.** Asks for flags in any order (`Remove-Item -Force -Recurse`, `rm -fr`, `rm -r -f`), `rd /s`, `del /s`, `git push ... -f`, `git clean` with `-f`, `git checkout -- .`, `git restore` without `--staged`, `git branch -D`, and `git stash drop|clear`. `tests/check.ps1` holds 22 must-ask and 10 must-allow commands.
+- **No `~/.cursor/rules/behavior.mdc`.** The editor does not load it, so the installer stops writing it and a `-Force` reinstall removes the old copy.
+- **Re-install** (`install.ps1 -Force`, with `-WithHooks` if you use the guard). No re-paste: the User Rules text is unchanged.
 
 ### v0.3.9
 - **Rules reach their details.** User Rules say where each command lives (`/plan` is `~/.cursor/commands/plan.md`) and tell the agent to read that file when a rule points to a command the user did not invoke. Debugging, design check, and submission keep a short rule; their steps live in `/debug`, `/grill`, and `/submission-init`.
