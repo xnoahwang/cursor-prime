@@ -16,7 +16,7 @@ Apply the matching tier; do not over-document trivial work.
 | **A — Trivial** | Read-only Q&A, or single-line typo in one known place | No extra docs |
 | **B — Edit existing** | Change files that already exist; no new public API | Surgical only; update docs **only** if behavior/layout/conventions changed and that update is on the pre-flight list |
 | **C — New surface** | New file, new module, or new public function/CLI/endpoint | Full checklist below for everything you add |
-| **D — Milestone / `/handoff`** | User ran `/handoff`, or explicit ship / hand off | Full checklist + refresh `README.md` / `AGENTS.md` / `@project` as needed. **`submission/` trio only if** the user explicitly asked for those docs or ran `/submission-init` |
+| **D — Milestone / `/handoff`** | User ran `/handoff`, or explicit ship / hand off | Full checklist + refresh `README.md` / `AGENTS.md` / `@project` as needed |
 
 **Not scope creep:** For tier C/D, module headers, public API docs, and entry docs (`README.md`, `AGENTS.md`) are part of the deliverable — even if the user only named the feature.
 
@@ -40,7 +40,7 @@ Every **new** source file that owns a concern gets a short file-level comment (a
 
 ## Comments (quality bar)
 
-- Default explanation for judgment is **inline why-comments** (and public API / file headers per tiers above) — not a separate `submission/` folder.
+- Default explanation for judgment is **inline why-comments** (and public API / file headers per tiers above).
 - Write comments for **why**, tradeoffs, and non-obvious business rules.
 - Do **not** write comments that only restate the next line of code.
 - Do **not** leave commented-out dead code in the deliverable.
@@ -57,13 +57,13 @@ Projects you work in should keep these truthful:
 
 - **`README.md`** — what the project is, how to install/run, how to test/verify.
 - **`AGENTS.md`** — map for humans and AIs: layout, conventions, verify commands, forbidden zones.
-- **`.cursor/rules/project.mdc`** — fill tech stack, entry points, and verify commands once the stack is known (do not leave forever as `[TBD]` after the first real milestone).
+- **`.cursor/rules/project.mdc`** (`@project`) — fill tech stack, entry points, verify commands, and optional protected paths once the stack is known. Do not create an empty placeholder before then, and do not leave it as `[TBD]` after the first real milestone.
 
 If this task creates the first real code in a greenfield repo and those files are still stubs, update them in the same task (list them on the pre-flight file list).
 
 ## Greenfield / no prior convention
 
-When `/plan` pattern grounding finds **no** existing convention:
+When pattern grounding (see `/plan`) finds **no** existing convention:
 
 1. **Establish** naming, error handling, test location, and layout for this repo.
 2. **Write them down** in `AGENTS.md` (and `@project` when stack is fixed).
@@ -79,14 +79,6 @@ For tier C/D non-trivial tasks, the task is incomplete until:
 - [ ] New modules have file headers
 - [ ] Layout matches stated conventions (or conventions were written in `AGENTS.md`)
 - [ ] `README.md` / `AGENTS.md` / `@project` reflect any new entry points, commands, or verify steps you added
-- [ ] `submission/` trio updated **only if** submission was explicitly enabled for this task (`/submission-init` or user request)
 - [ ] A successor could find “where to start” and “how to verify” without chatting with you
 
 Tier A/B: skip the checklist unless docs became wrong because of your change.
-
-## Relationship to Plan Gate / Surgical Changes
-
-- Plan Gate, pre-flight lists, and verify receipts still apply (Coding Behavior / `behavior.mdc`).
-- Surgical Changes still apply to **existing** code you were not asked to reformat.
-- Maintainability requirements for **new** surfaces override “only what was asked” when “what was asked” implies shippable code.
-- Global User Rules may already include this entire Maintainability section — do not wait for an in-repo `maintainability.mdc` to apply these standards.

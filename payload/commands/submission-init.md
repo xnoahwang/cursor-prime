@@ -7,19 +7,21 @@ Scaffold (or refresh) the **`submission/`** trio in the **current project** so H
 ## Create if missing
 
 1. Ensure directory `submission/` at the project root.
-2. Copy from the local cursor-prime clone (do not invent a second structure):
+2. Copy from the local cursor-prime clone (do not invent a second structure). The installer records the clone path as `repo` in `~/.cursor-prime-manifest.json`:
 
 ```powershell
-$Prime = "$env:USERPROFILE\cursor-prime"
+$Prime = (Get-Content "$env:USERPROFILE\.cursor-prime-manifest.json" -Raw | ConvertFrom-Json).repo
 New-Item -ItemType Directory -Force submission | Out-Null
 Copy-Item "$Prime\payload\submission\1. Handover.md" "submission\" -Force
 Copy-Item "$Prime\payload\submission\2. Reflection.md" "submission\" -Force
 Copy-Item "$Prime\payload\submission\3. Appendix.md" "submission\" -Force
 ```
 
-If `$env:USERPROFILE\cursor-prime` is missing, ask the user where the clone lives. Do not guess a machine-specific path.
+If the manifest has no `repo` (an install older than v0.3.9) or that folder is missing, ask the user where the clone lives. Do not guess a machine-specific path. If the clone cannot be found, create the three Title Case files (Handover / Reflection / Appendix) rather than skipping.
 
 3. Confirm the three files exist and report created vs overwritten.
+
+List `submission/*` on the pre-flight file list whenever a plan creates or edits them.
 
 ## After scaffold
 

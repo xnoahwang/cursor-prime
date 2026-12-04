@@ -20,12 +20,12 @@ When the user says something like *"read AGENTS.md and install cursor-prime"*, d
    - Installed global slash commands `/plan`, `/delta`, `/verify`, `/iterate`, `/handoff`, `/debug`, `/grill`, `/submission-init` into `~/.cursor/commands/`.
    - Wrote `~/.gitignore_global` and set `git config --global core.excludesfile`.
    - Wrote a best-effort `~/.cursor/rules/behavior.mdc` (global; loading is version-dependent — do NOT rely on it).
-   - Wrote a paste-ready `~/.cursor-prime-user-rules.txt` (**Coding Behavior + Maintainability**, v0.3.8) and copied the rule text to the clipboard.
-   - Wrote the manifest `~/.cursor-prime-manifest.json` (version 0.3.8).
+   - Wrote a paste-ready `~/.cursor-prime-user-rules.txt` (**Coding Behavior + Maintainability**, v0.3.9) and copied the rule text to the clipboard.
+   - Wrote the manifest `~/.cursor-prime-manifest.json` (version 0.3.9).
    - If neither `~/.agents/skills/security-audit/SKILL.md` nor `~/.cursor/skills/security-audit/SKILL.md` existed, installed the global security-audit skill with `npx` (`--global --agent cursor --copy`). The CLI writes `~/.agents/skills/security-audit/`, which Cursor loads for every local project. A failure here fails the install. `uninstall.ps1` does not remove this skill.
    - Optional: with `-WithHooks`, merged the guard into `~/.cursor/hooks.json` (other hooks kept) and installed the guard script.
 
-4. **Verify.** Confirm `~/.cursor/commands/plan.md`, `delta.md`, `verify.md`, `iterate.md`, `handoff.md`, `debug.md`, `grill.md`, `submission-init.md`, and `~/.cursor-prime-manifest.json` exist. Confirm `~/.agents/skills/security-audit/SKILL.md` or `~/.cursor/skills/security-audit/SKILL.md` exists. Report PASS/FAIL with the real paths checked. The manifest version is **0.3.8**.
+4. **Verify.** Confirm `~/.cursor/commands/plan.md`, `delta.md`, `verify.md`, `iterate.md`, `handoff.md`, `debug.md`, `grill.md`, `submission-init.md`, and `~/.cursor-prime-manifest.json` exist. Confirm `~/.agents/skills/security-audit/SKILL.md` or `~/.cursor/skills/security-audit/SKILL.md` exists. Report PASS/FAIL with the real paths checked. The manifest version is **0.3.9**.
 
 5. **Surface the ONE manual step — this is mandatory and you CANNOT do it for the user** (Cursor has no file/API write for User Rules). End your response with this as the single, highlighted action item:
    > **One manual step left.** The rules text is already on your clipboard (backup at `~/.cursor-prime-user-rules.txt`). Open **Customize → Rules**, click **+ New** under User, press **Ctrl+V** (Cmd+V on macOS), and **Save**. Do this once and Plan Gate **plus Maintainability** apply automatically to every project, including new ones.
@@ -96,7 +96,7 @@ Manifest stays `~/.cursor-prime-manifest.json` with the same shape. `git config 
 ## Verify
 
 - Before every release (and after any edit), run `powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\check.ps1`. It must end with `All checks passed.` (exit 0). It checks version agreement, command lists, the hook, and script syntax; it does not judge rule wording. When you add a release step that keeps slipping, add a check here.
-- Run `install.ps1`; confirm `~/.cursor/commands/*.md` (including `debug.md`, `grill.md`, `submission-init.md`) exist, `~/.agents/skills/security-audit/SKILL.md` (or `~/.cursor/skills/security-audit/SKILL.md`) exists, and the manifest is version **0.3.8**. A second install skips the `npx` download when either skill file is already present.
+- Run `install.ps1`; confirm `~/.cursor/commands/*.md` (including `debug.md`, `grill.md`, `submission-init.md`) exist, `~/.agents/skills/security-audit/SKILL.md` (or `~/.cursor/skills/security-audit/SKILL.md`) exists, and the manifest is version **0.3.9**. A second install skips the `npx` download when either skill file is already present.
 - Confirm this repo has a single originals tree: `payload/`.
 - Open a Cursor chat after User Rules paste; ask for a non-trivial task; confirm `<plan>` and wait for `GO`.
 - Confirm `/iterate`, `/handoff`, `/debug`, and `/grill` appear; `submission/` is **not** auto-created unless `/submission-init` or an explicit ask.

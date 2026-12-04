@@ -14,8 +14,8 @@ Auto-created: **no** (opt-in only). Use `/submission-init` or explicitly ask for
 
 ```powershell
 # from the project root
-$Prime = "$env:USERPROFILE\cursor-prime"
-# If $Prime is missing, ask the user where the clone lives. Do not guess a machine-specific path.
+$Prime = (Get-Content "$env:USERPROFILE\.cursor-prime-manifest.json" -Raw | ConvertFrom-Json).repo
+# If $Prime is empty (install older than v0.3.9) or missing, ask the user where the clone lives. Do not guess a machine-specific path.
 New-Item -ItemType Directory -Force submission | Out-Null
 Copy-Item "$Prime\payload\submission\1. Handover.md" "submission\"
 Copy-Item "$Prime\payload\submission\2. Reflection.md" "submission\"

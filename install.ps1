@@ -25,7 +25,8 @@
 
     Existing files are backed up to <file>.bak.<timestamp>. A manifest at
     ~/.cursor-prime-manifest.json records what was installed so uninstall.ps1
-    can undo precisely.
+    can undo precisely, and the clone path (repo) that /submission-init copies
+    templates from.
 
 .PARAMETER Force
     Reinstall even if a manifest already exists. Files the previous manifest
@@ -272,8 +273,9 @@ if ($securityAuditSkill) {
 
 $manifest = [pscustomobject]@{
     name         = 'cursor-prime'
-    version      = '0.3.8'
+    version      = '0.3.9'
     installed_at = (Get-Date).ToString('o')
+    repo         = $Repo
     with_hooks   = [bool]$WithHooks
     files        = $installedFiles
     hooks        = $hooksRecord

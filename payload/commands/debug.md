@@ -1,6 +1,6 @@
 # Systematic Debug
 
-Treat the request that follows (or the active bug in this conversation) as a debugging task. Follow **Systematic debugging** from Coding Behavior. Do **not** make broad speculative edits first.
+Treat the request that follows (or the active bug in this conversation) as a debugging task. These steps are the full **Systematic debugging** rule from Coding Behavior. Do **not** make broad speculative edits first.
 
 ## Steps (in order)
 
@@ -13,12 +13,12 @@ Treat the request that follows (or the active bug in this conversation) as a deb
 
 ## Plan Gate
 
-If the fix needs non-trivial file edits, output a short `<plan>` (Goal / Approach / Pre-flight / Verify) and wait for literal `GO` before editing — unless an already approved plan in this session covers this fix.
+If the fix needs non-trivial file edits, output a `<plan>` with the `/plan` fields (`~/.cursor/commands/plan.md`) and wait for literal `GO` before editing — unless an already approved plan in this session covers this fix.
 
 ## After the fix
 
 - Verify Receipt with transcript.
-- If still failing and under max iterations, offer `/iterate` (one failure per pass).
+- If still failing and under max iterations, keep fixing the `/iterate` way (one failure per pass).
 - Delta Report when the debugging task is done.
 
 ## Do not

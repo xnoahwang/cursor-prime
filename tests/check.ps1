@@ -7,7 +7,8 @@
     Does not change the repo or the real profile. Checks that the version
     string agrees across install.ps1, AGENTS.md and README.md; that every
     payload\commands\*.md is named in the install message, AGENTS.md and
-    README.md; that the optional hook parses and answers ask/allow correctly;
+    README.md; that every /command the rules name is shipped; that the
+    optional hook parses and answers ask/allow correctly;
     that the PowerShell scripts have no syntax errors; and that install /
     reinstall / uninstall keep other tools' hooks, against a temp profile.
     Does not judge rule wording.
@@ -83,6 +84,25 @@ if (-not (Test-Path $cmdDir)) {
     if ($missing) { $missing | ForEach-Object { Fail "commands: $_" } }
     else { Pass "commands: all $($names.Count) named in install.ps1, AGENTS.md, README.md" }
 }
+
+# --- Every command the rules point to exists ---
+# The rules are pasted as text, so a .mdc file name in them points at nothing in the user's project.
+$externalCommands = @('poteto-mode')
+$ruleFiles = @('payload\behavior.mdc', 'payload\maintainability.mdc')
+if (Test-Path $cmdDir) { $ruleFiles += Get-ChildItem $cmdDir -Filter '*.md' -File | ForEach-Object { "payload\commands\$($_.Name)" } }
+$refProblems = @()
+foreach ($rel in $ruleFiles) {
+    $text = Read-RepoFile $rel
+    if (-not $text) { continue }
+    $refs = @([regex]::Matches($text, '`/([a-z][a-z0-9-]*)`') | ForEach-Object { $_.Groups[1].Value }) +
+            @([regex]::Matches($text, '~/\.cursor/commands/([a-z0-9-]+)\.md') | ForEach-Object { $_.Groups[1].Value })
+    foreach ($r in ($refs | Sort-Object -Unique)) {
+        if ($externalCommands -notcontains $r -and -not (Test-Path (Join-Path $cmdDir "$r.md"))) { $refProblems += "$rel names /$r, which payload\commands does not ship" }
+    }
+    if ($text -match '(behavior|maintainability)\.mdc') { $refProblems += "$rel names $($Matches[0]) as a file" }
+}
+if ($refProblems) { $refProblems | ForEach-Object { Fail "references: $_" } }
+else { Pass "references: every command named in $($ruleFiles.Count) rule files exists" }
 
 # --- Optional hook parses and answers correctly ---
 $hooksJson = Read-RepoFile 'payload\hooks\hooks.json'
@@ -197,6 +217,8 @@ try {
     $hooksPath = Join-Path $sb '.cursor\hooks.json'
     $null = Invoke-Sandboxed $sb 'install.ps1' @('-WithHooks')
     Assert-That ((Get-HookCommands $hooksPath) -contains $guardHook) 'sandbox B: install creates hooks.json with guard'
+    $manifestRepo = (Get-Content (Join-Path $sb '.cursor-prime-manifest.json') -Raw | ConvertFrom-Json).repo
+    Assert-That ($manifestRepo -eq $Root) 'sandbox B: manifest records the clone path as repo'
     $null = Invoke-Sandboxed $sb 'uninstall.ps1' @()
     Assert-That (-not (Test-Path $hooksPath)) 'sandbox B: uninstall deletes the hooks.json it created'
 } finally { Remove-Item $sb -Recurse -Force -ErrorAction SilentlyContinue }

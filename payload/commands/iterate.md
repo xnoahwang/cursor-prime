@@ -4,11 +4,11 @@ Run a **light loop** in this session: EXECUTE → VERIFY → ITERATE until the p
 
 Requires an active plan with verify command(s) and user `GO` already given. If not, say so and run `/plan` first.
 
-Do NOT start unattended automation, cron, or overnight runs.
+Do NOT start unattended automation, cron, or overnight runs unless the user says so in that request.
 
 ## Protocol
 
-Read **Max iterations** from the plan (default **8**). Track current iteration in `progress.md` Loop State.
+Read **Max iterations** from the plan (default **8**). Count iterations in chat; write `progress.md` **Loop State** only at the cap or before pausing mid-task.
 
 Each iteration:
 
@@ -16,7 +16,7 @@ Each iteration:
 2. **VERIFY** — run **all** verify commands from the plan; paste full transcript per Verify Receipt.
 3. **DECIDE** —
    - All PASS → print `LOOP DONE`, proceed to Delta Report.
-   - Any FAIL and iteration < max → print `ITERATING (n/max)`, update Loop State, go to step 1.
+   - Any FAIL and iteration < max → print `ITERATING (n/max)`, go to step 1.
    - Any FAIL and iteration ≥ max → print `LOOP CAP`, summarize changes, remaining failures, suggest re-plan or manual fix. In `progress.md` Loop State record the task, what was asked, and the check that failed.
 
 ## Rules
@@ -31,4 +31,4 @@ Each iteration:
 
 ## Loop worthiness
 
-If the plan marked loop worthiness FAIL on any of the four checks, warn once before iterating unless the user explicitly sent `/iterate`.
+If the plan marked loop worthiness FAIL on any of the four checks, iterate only when the user sent `/iterate`. Otherwise report the first failing verify and stop.

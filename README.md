@@ -64,7 +64,7 @@ After setup you get:
 - **Design check (optional)** — for fuzzy / greenfield / large work, refine design in short chunks (optional grill) before the implementation plan.
 - **Shared language (optional)** — long-lived repos may keep `CONTEXT.md` for domain jargon; `AGENTS.md` / `@project` stay layout and stack.
 - **Task class** — trivial tasks skip ceremony; workflow-scale tasks need a bite-sized task breakdown with per-step verify.
-- **Explore cheap** — search-first, read-minimal; the pre-flight file list bounds reads and writes.
+- **Explore cheap** — search-first, read-minimal; after `GO`, the pre-flight file list bounds reads and writes.
 - **Surgical Changes** — don't touch adjacent code, comments, or formatting; every changed line traces to the request.
 - **Simplicity / least new code** — from [ponytail](https://github.com/DietrichGebert/ponytail), the ladder only: reuse this codebase, then the platform, then an installed dependency, then one readable line, then the minimum that works. Do not cut trust-boundary validation, data-loss handling, security, accessibility, or anything asked for. A small test only when the project already has tests. Ponytail's hooks and `/ponytail` commands are not installed.
 - **Systematic debugging** — reproduce → minimise → hypothesize → evidence → fix → regression check (also `/debug`).
@@ -191,7 +191,7 @@ git pull
 .\install.ps1 -Force
 ```
 
-Re-paste User Rules when the rules text changed. **v0.3.8** changes that text. Re-paste from the clipboard or `~/.cursor-prime-user-rules.txt`.
+Re-paste User Rules when the rules text changed. **v0.3.9** changes that text. Re-paste from the clipboard or `~/.cursor-prime-user-rules.txt`.
 
 ## Uninstall
 
@@ -213,6 +213,14 @@ Removes manifest-listed files and restores `core.excludesfile`. It leaves `~/.ag
 See [AGENTS.md](AGENTS.md).
 
 ## Changelog
+
+### v0.3.9
+- **Rules reach their details.** User Rules say where each command lives (`/plan` is `~/.cursor/commands/plan.md`) and tell the agent to read that file when a rule points to a command the user did not invoke. Debugging, design check, and submission keep a short rule; their steps live in `/debug`, `/grill`, and `/submission-init`.
+- **Conflicts resolved.** After `GO`, a failing verify is retried the `/iterate` way (up to 8 passes) without asking; `progress.md` Loop State is written only at the cap or when pausing, and is now one of its sections. `/debug` plans use the full `/plan` fields. "State-changing" covers commits, pushes, installs, and anything sent off the machine. The read boundary applies after `GO`. Unattended runs and the Out of scope exclusions yield when the user asks or a workflow skill needs them.
+- **Duplicates removed.** One place each for naming and conventions, submission's off-by-default, and `@project`. Rules refer to "the Maintainability section", not a `maintainability.mdc` file the paste does not create. The user-rules text is about a fifth shorter.
+- **`/submission-init`** reads the clone path from `repo` in `~/.cursor-prime-manifest.json`, so a clone outside `%USERPROFILE%\cursor-prime` works.
+- **Repo checks** also confirm every `/command` and `~/.cursor/commands/*.md` the rules name exists.
+- **Re-install + re-paste User Rules** required (`install.ps1 -Force`).
 
 ### v0.3.8
 - **Plans.** A duration in the request or the model's estimate is inherited from human typing speed. The plan names the real constraint, the inherited step, and the missing check. Goal stays what was asked. A wider outcome is one line under Out of scope.
