@@ -22,6 +22,7 @@ Each iteration:
 ## Rules
 
 - One failure per iteration unless the plan explicitly allows batch fixes.
+- A failing check is fixed in the work, not by editing the check so it passes. If the check looks wrong, stop and say so.
 - If the **same failure** shows up again, add a check that would have caught it (test, lint, types, or one line in `AGENTS.md`) before another chat reminder. Change structure when that makes the wrong path harder. First occurrence: still the smallest fix, then re-verify.
 - The same approach failing a second time means the next pass changes the approach and names the class of failure. Do not patch that approach again.
 - On a later pass, re-run every verify command and review only the diff since the previous pass. Do not re-report a finding already accepted or rejected. The Delta Report still covers the whole change.

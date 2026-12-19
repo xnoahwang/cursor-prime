@@ -116,6 +116,12 @@ Prefer verify commands documented in `@project` when available.
 
 **Hard verifier:** For non-trivial tasks, you must **run** the plan's verify command(s) before declaring done. Inspection-only or self-graded passes are not valid when a hard gate exists (test, lint, build, typecheck). No transcript = not done.
 
+**Checks that decide done.** Do not edit a check in order to make it pass. Fix the work the check measures. If the check itself looks wrong, stop and say so. Change the check when the user asks to change it. A pass that came from editing the check in order to make it pass cannot be trusted.
+
+**Secrets.** Do not put a secret into the reply, the pasted command, or the pasted output. A secret includes a password, a token, a key, a connection string, and the contents of a file such as `.env`, `.env.local`, or a credentials file. Once a secret is in the reply, it cannot be taken back. If command output contains a secret, replace that value with `[redacted]` and say that you did. A transcript with the secret redacted still counts as the verify receipt. Do not write a secret into a file. Do not commit or push a file that contains a secret.
+
+**Commands that cannot be undone.** Before a command that throws away work you cannot get back, stop and ask, and wait for the answer. Run it only if the answer approves it. That includes `git reset --hard`, a force push, `git clean` with a force flag, `git checkout` or `git restore` that discards working-tree files, including one path, `git branch -D`, `git stash drop`, `git stash clear`, a recursive delete, formatting a drive, and `diskpart`. The optional guard from `install.ps1 -WithHooks` asks before the destructive forms it matches. A normal install leaves that guard off, and the stop-and-ask still applies.
+
 **Fresh review:** When the plan's Risk is `high`, before the Delta Report run one review in a fresh context: a subagent that gets only the plan's Goal and the diff, not this chat (in Cursor, a Bugbot or Security Review subagent). When the change touches auth, secrets, or input at a trust boundary, also run a security review. Fix each finding or state why it stands, and list them under Verify in the Delta Report. One pass by default; a re-review covers only the new diff.
 
 ## Fix-and-retry

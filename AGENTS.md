@@ -20,12 +20,12 @@ When the user says something like *"read AGENTS.md and install cursor-prime"*, d
    - Installed global slash commands `/plan`, `/delta`, `/verify`, `/iterate`, `/handoff`, `/debug`, `/grill`, `/submission-init` as plugin skills, one entry each. Saying the same thing in plain language triggers them too.
    - Installed the local plugin `~/.cursor/plugins/local/cursor-prime/` (rules that load in every project, and one skill per command generated from the command file). The wish skill is copied from `payload/plugin/skills/wish/SKILL.md`. It is a read-only audit, not a second copy of a command.
    - Wrote `~/.gitignore_global` and set `git config --global core.excludesfile`.
-   - Wrote a backup of the rule text at `~/.cursor-prime-user-rules.txt` (**Coding Behavior + Maintainability**, v0.4.1).
-   - Wrote the manifest `~/.cursor-prime-manifest.json` (version 0.4.1).
+   - Wrote a backup of the rule text at `~/.cursor-prime-user-rules.txt` (**Coding Behavior + Maintainability**, v0.4.2).
+   - Wrote the manifest `~/.cursor-prime-manifest.json` (version 0.4.2).
    - If neither `~/.agents/skills/security-audit/SKILL.md` nor `~/.cursor/skills/security-audit/SKILL.md` existed, installed the global security-audit skill with `npx` (`--global --agent cursor --copy`). The CLI writes `~/.agents/skills/security-audit/`, which Cursor loads for every local project. A failure here fails the install. `uninstall.ps1` does not remove this skill.
    - Optional: with `-WithHooks`, merged the guard into `~/.cursor/hooks.json` (other hooks kept) and installed the guard script.
 
-4. **Verify.** Confirm `~/.cursor/plugins/local/cursor-prime/rules/behavior.mdc`, `skills/plan/SKILL.md`, `delta`, `verify`, `iterate`, `handoff`, `debug`, `grill`, `submission-init`, and `~/.cursor-prime-manifest.json` exist. Also confirm `skills/wish/SKILL.md` exists. Confirm `~/.agents/skills/security-audit/SKILL.md` or `~/.cursor/skills/security-audit/SKILL.md` exists. Report PASS/FAIL with the real paths checked. The manifest version is **0.4.1**.
+4. **Verify.** Confirm `~/.cursor/plugins/local/cursor-prime/rules/behavior.mdc`, `skills/plan/SKILL.md`, `delta`, `verify`, `iterate`, `handoff`, `debug`, `grill`, `submission-init`, and `~/.cursor-prime-manifest.json` exist. Also confirm `skills/wish/SKILL.md` exists. Confirm `~/.agents/skills/security-audit/SKILL.md` or `~/.cursor/skills/security-audit/SKILL.md` exists. Report PASS/FAIL with the real paths checked. The manifest version is **0.4.2**.
 
 5. **Surface the ONE manual step — this is mandatory and you CANNOT do it for the user.** End your response with this as the single, highlighted action item:
    > **One manual step left.** Run **Developer: Reload Window**, then open a new chat. The window that ran the installer still has the old plugin list. A chat already open does not gain the rules. If a cursor-prime rule is pasted under **Customize → Rules → User**, delete it, or the rules load twice.
@@ -48,6 +48,7 @@ Outside sources. Keep only these parts. Do not vendor the rest.
 - **[obra/superpowers](https://github.com/obra/superpowers)** — ideas only: optional design check, workflow-scale task breakdown, systematic debugging, and `/debug`. Do **not** take mandatory TDD, default multi-hour subagent runs, or per-task git worktrees.
 - **[cloudflare/security-audit-skill](https://github.com/cloudflare/security-audit-skill)** — global skill via `npx` into `~/.agents/skills/security-audit/`. `~/.cursor/skills/security-audit/SKILL.md` also counts as already installed. It runs when someone asks for a security audit. It is not in `payload/`. `uninstall.ps1` does not remove it.
 - **[pstack](https://github.com/cursor/plugins/tree/main/pstack)** — six sentences now in the always-on rules: plain prose, collapse a one-caller wrapper, migrate callers and delete the old internal API in the same change, assert what a caller can observe when tests already exist (this does not turn TDD on by default), validate external input at the boundary, and say what a reported number measured. Do **not** install the pstack plugin or its slash-only skills.
+- **[Rethinking Claude Code best practices](https://claude.dev/blog/rethinking-claude-code-best-practices/)** — three sentences in the always-on rules: do not edit a check in order to make it pass, do not put a secret into the reply, and stop to ask before a command that throws away work you cannot get back. The optional `-WithHooks` guard asks before the destructive forms it matches. A normal install leaves that guard off. Do **not** take Claude auto mode, the sandbox, cloud sessions, a per-repo `check.sh`, or tests-before-code as the default.
 
 ## How the rules reach every project
 
@@ -97,7 +98,7 @@ Manifest stays `~/.cursor-prime-manifest.json` with the same shape. `git config 
 ## Verify
 
 - Before every release (and after any edit), run `powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\check.ps1`. It must end with `All checks passed.` (exit 0). It checks version agreement, command lists, that the Stretch bullet in `/plan` matches the rule, that the plan is a markdown heading `## Plan` rather than a `<plan>` tag, the hook, and script syntax. It does not judge the rest of the rule wording. When you add a release step that keeps slipping, add a check here.
-- Run `install.ps1`; confirm `~/.cursor/plugins/local/cursor-prime/rules/behavior.mdc` and `skills/debug/SKILL.md`, `skills/grill/SKILL.md`, `skills/submission-init/SKILL.md` exist, `~/.agents/skills/security-audit/SKILL.md` (or `~/.cursor/skills/security-audit/SKILL.md`) exists, and the manifest is version **0.4.1**. A second install skips the `npx` download when either skill file is already present.
+- Run `install.ps1`; confirm `~/.cursor/plugins/local/cursor-prime/rules/behavior.mdc` and `skills/debug/SKILL.md`, `skills/grill/SKILL.md`, `skills/submission-init/SKILL.md` exist, `~/.agents/skills/security-audit/SKILL.md` (or `~/.cursor/skills/security-audit/SKILL.md`) exists, and the manifest is version **0.4.2**. A second install skips the `npx` download when either skill file is already present.
 - Confirm this repo has a single originals tree: `payload/`.
 - Run **Developer: Reload Window**, open a new chat, ask for a non-trivial task, and confirm a markdown plan headed `## Plan` and a wait for `GO`. The chat that was open during install does not count.
 - Confirm `/iterate`, `/handoff`, `/debug`, and `/grill` appear; `submission/` is **not** auto-created unless `/submission-init` or an explicit ask.

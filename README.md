@@ -1,6 +1,6 @@
 ﻿# cursor-prime
 
-Cursor has no reliable global rules file. cursor-prime does not ask you to paste one. The current release, v0.4.1, is a local plugin. Install it once. Its rules load in every project.
+Cursor has no reliable global rules file. cursor-prime does not ask you to paste one. The current release, v0.4.2, is a local plugin. Install it once. Its rules load in every project.
 
 `install.ps1` writes that plugin to `~/.cursor/plugins/local/cursor-prime/`. The rules set `alwaysApply: true`. Cursor loads them in every workspace. If an older cursor-prime rule is still pasted under Customize → Rules → User, delete it. A paste plus the plugin loads the rules twice.
 
@@ -145,6 +145,7 @@ The base is Andrej Karpathy's LLM coding guidance: surgical changes, simplicity 
   - When the project already has tests, assert what a caller can observe. A test stays green when only the internals change. This does not turn TDD on by default.
   - External input is validated at the boundary and turned into a type the rest of the code can trust. Do not leave an illegal state representable.
   - A reported number says what it measured and what limits it. Skip this when the task did not measure anything.
+- [Rethinking Claude Code best practices](https://claude.dev/blog/rethinking-claude-code-best-practices/) — three sentences in the always-on rules. Do not edit a check in order to make it pass. Do not put a secret into the reply. Stop and ask before a command that throws away work you cannot get back. The optional guard from `install.ps1 -WithHooks` asks before the destructive forms it matches. A normal install leaves that guard off.
 
 **Left out**
 
@@ -152,6 +153,7 @@ The base is Andrej Karpathy's LLM coding guidance: surgical changes, simplicity 
 - mandatory TDD, the triage, wayfinder, and issue-tracker suites, and full skills.sh vendoring.
 - default multi-hour subagent runs and per-task git worktrees.
 - the pstack plugin itself: `/poteto-mode` and the rest of its slash-only skills. The six sentences above are the part that stays on without a slash.
+- Claude auto mode, the sandbox, cloud sessions, a `check.sh` written into every repo, and tests-before-code as the default.
 
 ## Requirements
 
@@ -242,7 +244,7 @@ git pull
 .\install.ps1 -Force
 ```
 
-The plugin rule replaces the paste as of **v0.4.1**. Delete the pasted User Rule under Customize → Rules → User so the rules are not loaded twice. Then run **Developer: Reload Window** and open a new chat. The window that ran the installer does not load the new plugin. A chat already open does not gain the rules.
+The plugin rule replaces the paste as of **v0.4.2**. Delete the pasted User Rule under Customize → Rules → User so the rules are not loaded twice. Then run **Developer: Reload Window** and open a new chat. The window that ran the installer does not load the new plugin. A chat already open does not gain the rules.
 
 ## Uninstall
 
@@ -264,6 +266,13 @@ Removes manifest-listed files and restores `core.excludesfile`. It leaves `~/.ag
 See [AGENTS.md](AGENTS.md).
 
 ## Changelog
+
+### v0.4.2
+
+- **Checks.** Do not edit a check so that it passes. Fix the work. If the check looks wrong, stop and say so.
+- **Secrets.** Do not put a secret into the reply, the pasted command, or the pasted output. If output contains a secret, redact that value.
+- **Commands that cannot be undone.** Stop and ask, and wait for the answer, before a command that throws away work you cannot get back. The optional guard from `install.ps1 -WithHooks` asks before the destructive forms it matches. A normal install leaves that guard off, and the stop-and-ask still applies.
+- **Delete the pasted User Rule** if one is still there. Re-install with `install.ps1 -Force`, then run **Developer: Reload Window** and open a new chat.
 
 ### v0.4.1
 

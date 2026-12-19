@@ -345,7 +345,7 @@ if (Test-Path $pluginCommands) { Remove-Item $pluginCommands -Recurse -Force }
 
 $manifest = [pscustomobject]@{
     name         = 'cursor-prime'
-    version      = '0.4.1'
+    version      = '0.4.2'
     installed_at = (Get-Date).ToString('o')
     repo         = $Repo
     with_hooks   = [bool]$WithHooks
