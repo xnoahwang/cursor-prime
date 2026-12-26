@@ -1,8 +1,8 @@
 ﻿# cursor-prime
 
-Cursor has no reliable global rules file. cursor-prime does not ask you to paste one. The current release, v0.4.2, is a local plugin. Install it once. Its rules load in every project.
+Cursor has no reliable global rules file. cursor-prime does not ask you to paste one. The current release, v0.4.3, is a local plugin. Install it once. Its rules load in every project.
 
-`install.ps1` writes that plugin to `~/.cursor/plugins/local/cursor-prime/`. The rules set `alwaysApply: true`. Cursor loads them in every workspace. If an older cursor-prime rule is still pasted under Customize → Rules → User, delete it. A paste plus the plugin loads the rules twice.
+`install.ps1` writes that plugin to `~/.cursor/plugins/local/cursor-prime/`. The rules set `alwaysApply: true`. Cursor loads them in every workspace. Customize → Rules → User lists those plugin rules as `behavior` and `maintainability`. Leave those two. If an older cursor-prime rule is still pasted there as free text, delete that paste. A paste plus the plugin loads the rules twice.
 
 You use it by typing sentences. Each slash name is the same skill. You do not have to type the slash.
 
@@ -22,7 +22,7 @@ The rules start from Andrej Karpathy's LLM coding guidance. Later versions kept 
 >
 > **Open a new chat.** The one already open started before the rules loaded. It stays on the old context. Try the rules there.
 
-2. If a cursor-prime rule is still pasted under Customize → Rules → User, delete it. A paste plus the plugin loads the rules twice.
+2. Customize → Rules → User lists the plugin rules as `behavior` and `maintainability`. Leave those two. If an older cursor-prime rule is still pasted there as free text, delete that paste. A paste plus the plugin loads the rules twice.
 3. In the new chat, type a sentence such as "Plan this first." You do not type `/plan`. **Pass:** a heading `## Plan`, then a wait for `GO`.
 
 ## Why a plugin
@@ -30,7 +30,7 @@ The rules start from Andrej Karpathy's LLM coding guidance. Later versions kept 
 Pasting text into User Rules was the old delivery. The plugin is the one Cursor loads in every project.
 
 - **Every project, one install.** The plugin at `~/.cursor/plugins/local/cursor-prime/` carries the rules and one skill per command. They are on after you reload the window and open a new chat.
-- **The paste is the leftover.** Delete a cursor-prime rule still sitting under Customize → Rules → User. The plugin is the copy that stays.
+- **The paste is the leftover.** Customize → Rules → User lists the plugin rules as `behavior` and `maintainability`. Leave those two. Delete only an older cursor-prime rule that was pasted there as free text. The plugin is the copy that stays.
 - **Save credits.** The agent plans before it edits, so a wrong direction stops at `GO`, before tokens go into the wrong implementation.
 - **A report you can check.** Every non-trivial task ends with a Delta Report: files changed, anything outside the plan, and the verify output.
 - **Handoff-ready, tiered.** The same plugin includes maintainability rules, so new code is documented for the next human and the next AI. A one-line fix stays cheap.
@@ -55,7 +55,7 @@ cursor-prime/
 ├── README.md / AGENTS.md / LICENSE
 ```
 
-**Deploy:** `git clone` → `install.ps1`. That builds the plugin from `payload/`. If you pasted the rules before, delete that paste.
+**Deploy:** `git clone` → `install.ps1`. That builds the plugin from `payload/`. Leave the plugin rules `behavior` and `maintainability` under Customize → Rules → User. If you pasted the rules before, delete that paste.
 
 ## How the plugin reaches every project
 
@@ -68,7 +68,7 @@ Cursor has no reliable global rules file. That is a [known limitation](https://f
 | `~/.gitignore_global`                                   | global | `install.ps1`                          | ✅ reliable                                    |
 | Security audit skill `~/.agents/skills/security-audit/` | global | `install.ps1` via `npx` when missing | ✅ on demand (does not run an audit by itself) |
 
-**Recommended setup:** `git clone` → run `install.ps1` once → **Developer: Reload Window** → open a new chat. If a cursor-prime rule is still pasted under **Customize → Rules → User**, delete it, or the rules load twice. The installer also ensures the global security-audit skill. Optional: say you want the Handover / Reflection / Appendix trio.
+**Recommended setup:** `git clone` → run `install.ps1` once → **Developer: Reload Window** → open a new chat. Customize → Rules → User lists the plugin rules as `behavior` and `maintainability`; leave those two. If an older cursor-prime rule is still pasted there as free text, delete that paste, or the rules load twice. The installer also ensures the global security-audit skill. Optional: say you want the Handover / Reflection / Appendix trio.
 
 ## What it does
 
@@ -81,6 +81,10 @@ With the plugin installed you get:
 - **Sentences, not slashes.** "Hand this over" runs handoff. "Why is this wrong" runs debug. "Polish the whole project" runs the wish audit and waits for you to pick items. It does not rewrite the project. The slash names still work. You do not need them. See [You type sentences](#you-type-sentences).
 - **Design check (optional)** — for fuzzy / greenfield / large work, refine design in short chunks (optional grill) before the implementation plan.
 - **Shared language (optional)** — long-lived repos may keep `CONTEXT.md` for domain jargon; `AGENTS.md` / `@project` stay layout and stack.
+- **Existing principle docs** — if the repo already has product, design, or security principle docs, or a threat model, read them before changing behavior. Do not create those files unless asked.
+- **Outcome, then the work** — the plan states the outcome. After `GO`, carry it out without waiting for each command.
+- **Check the work itself** — when the change can be run, check it by running it. `/verify` remains the audit against the plan.
+- **Measured optimization** — name the target and the measurement first, then measure the same way after the change.
 - **Task class** — trivial tasks skip ceremony; workflow-scale tasks need a bite-sized task breakdown with per-step verify.
 - **Explore cheap** — search-first, read-minimal; after `GO`, the pre-flight file list bounds reads and writes.
 - **Surgical Changes** — don't touch adjacent code, comments, or formatting; every changed line traces to the request.
@@ -100,7 +104,7 @@ With the plugin installed you get:
 **Cursor extras:**
 
 - **`/plan`** — force the Plan Gate on the current request.
-- **`/verify`** — on-demand audit against the plan and pre-flight list.
+- **`/verify`** — on-demand audit against the plan and pre-flight list. If the change can be run, it also checks that the plan named an end-to-end check and that the named check was run. If the repo has principle docs or a threat model, it checks that the change stayed inside them.
 - **`/iterate`** — after `GO`, fix-and-retry until verify passes or iteration cap. The same failure twice becomes a check (test, lint, types, or one line in `AGENTS.md`) before another reminder.
 - **`/debug`** — systematic debugging: reproduce → minimise → evidence → fix → regression check.
 - **`/grill`** — alignment grilling before planning; optional `CONTEXT.md` terms.
@@ -146,6 +150,7 @@ The base is Andrej Karpathy's LLM coding guidance: surgical changes, simplicity 
   - External input is validated at the boundary and turned into a type the rest of the code can trust. Do not leave an illegal state representable.
   - A reported number says what it measured and what limits it. Skip this when the task did not measure anything.
 - [Rethinking Claude Code best practices](https://claude.dev/blog/rethinking-claude-code-best-practices/) — three sentences in the always-on rules. Do not edit a check in order to make it pass. Do not put a secret into the reply. Stop and ask before a command that throws away work you cannot get back. The optional guard from `install.ps1 -WithHooks` asks before the destructive forms it matches. A normal install leaves that guard off.
+- Boris Cherny, "This is how I use Claude Code today" — four sentences in the always-on rules. Check the change by running it when the change can be run. State the outcome, and after `GO` do not wait for each command. Read existing product, design, and security principle docs before changing behavior. An optimization names the target and measures the same way before and after.
 
 **Left out**
 
@@ -154,6 +159,7 @@ The base is Andrej Karpathy's LLM coding guidance: surgical changes, simplicity 
 - default multi-hour subagent runs and per-task git worktrees.
 - the pstack plugin itself: `/poteto-mode` and the rest of its slash-only skills. The six sentences above are the part that stays on without a slash.
 - Claude auto mode, the sandbox, cloud sessions, a `check.sh` written into every repo, and tests-before-code as the default.
+- Claude Projects, Tag, scheduled routines, and Claude code review.
 
 ## Requirements
 
@@ -174,8 +180,9 @@ Clone the repo, open it in Cursor (or any AI IDE/agent), and paste this prompt:
 Read AGENTS.md in this repo and install cursor-prime by following its
 "Install cursor-prime (agent procedure)" section. Give a plan first and wait
 for GO, then verify. Tell me to run Developer: Reload Window and open a new
-chat. If a cursor-prime rule is still pasted under Customize → Rules → User,
-tell me to delete it.
+chat. Customize → Rules → User lists the plugin rules as behavior and
+maintainability; leave those two. If an older cursor-prime rule is still
+pasted there as free text, tell me to delete that paste.
 ```
 
 ### Option 2 — Manual (PowerShell)
@@ -194,7 +201,7 @@ Optional hooks: `.\install.ps1 -Force -WithHooks`
 
 > **Required after every install.** Run **Developer: Reload Window**. Then open a new chat. The window that ran the installer still has the old plugin list. A chat that is already open does not gain the new rules.
 >
-> **If you pasted a cursor-prime rule before:** open Customize → Rules → User and delete it. The plugin loads the rules, so a pasted copy would load them twice.
+> **If you pasted a cursor-prime rule before:** open Customize → Rules → User. Leave the plugin rules `behavior` and `maintainability`. Delete only the older free-text paste. The plugin loads the rules, so a pasted copy would load them twice.
 
 ## Testing
 
@@ -215,7 +222,7 @@ Ask a read-only question. **Pass:** direct answer, no wait for `GO`.
 | Symptom                                 | Likely cause                                                                                      |
 | --------------------------------------- | ------------------------------------------------------------------------------------------------- |
 | Code before `GO` on non-trivial tasks | The plugin rule is not loaded, or this is an old chat. Reload the window and open a new one       |
-| Rules seem ignored                      | Reload the window and open a new chat. A pasted copy and the plugin together load the rules twice |
+| Rules seem ignored                      | Reload the window and open a new chat. Leave plugin rules `behavior` and `maintainability` under Customize → Rules → User. A leftover paste plus the plugin loads the rules twice |
 
 ## What it changes on your machine
 
@@ -244,7 +251,7 @@ git pull
 .\install.ps1 -Force
 ```
 
-The plugin rule replaces the paste as of **v0.4.2**. Delete the pasted User Rule under Customize → Rules → User so the rules are not loaded twice. Then run **Developer: Reload Window** and open a new chat. The window that ran the installer does not load the new plugin. A chat already open does not gain the rules.
+The plugin rule replaces the paste as of **v0.4.3**. Customize → Rules → User lists the plugin rules as `behavior` and `maintainability`; leave those two. Delete only a leftover pasted User Rule so the rules are not loaded twice. Then run **Developer: Reload Window** and open a new chat. The window that ran the installer does not load the new plugin. A chat already open does not gain the rules.
 
 ## Uninstall
 
@@ -253,7 +260,7 @@ cd $env:USERPROFILE\cursor-prime
 .\uninstall.ps1
 ```
 
-Removes manifest-listed files and restores `core.excludesfile`. It leaves `~/.agents/skills/security-audit/` in place. Clear the User rule under Customize → Rules manually if desired. `-RestoreBackups` restores install-time backups.
+Removes manifest-listed files and restores `core.excludesfile`. It leaves `~/.agents/skills/security-audit/` in place. After uninstall, the plugin rules `behavior` and `maintainability` leave Customize → Rules → User. Clear a leftover pasted User Rule there manually if one remains. `-RestoreBackups` restores install-time backups.
 
 ## Safety
 
@@ -266,6 +273,14 @@ Removes manifest-listed files and restores `core.excludesfile`. It leaves `~/.ag
 See [AGENTS.md](AGENTS.md).
 
 ## Changelog
+
+### v0.4.3
+
+- **Check the work itself.** When the change can be run, check it by running it. Prefer a check skill or check steps the repo already documents. For a UI change, walk the affected flow. `/verify` remains the audit against the plan.
+- **Outcome, then the work.** The plan states the outcome, not a step list. After `GO`, carry the plan out. Do not wait for the user to name each command.
+- **Principle docs.** If the repo already has product, design, or security principle docs, or a threat model, read them before changing behavior. Do not create those files unless asked.
+- **Measured optimization.** Name the target and the measurement before the change, then measure the same way after it.
+- **Delete the pasted User Rule** if one is still there. Re-install with `install.ps1 -Force`, then run **Developer: Reload Window** and open a new chat.
 
 ### v0.4.2
 

@@ -58,6 +58,7 @@ Before editing, minimize context cost:
 - **Read minimally** — use offset/limit on large files.
 - **Pre-flight applies to reads** — after `GO`, the plan's file list bounds reads as well as writes: reading a file outside it in full needs a stated reason and approval, or an updated plan.
 - Read relevant files and check current API docs before acting. State assumptions explicitly.
+- If the repo already has product, design, or security principle docs, or a threat model, read them before changing behavior. Follow those constraints. Do not create those files unless the user asked.
 - If multiple interpretations exist, list them — don't pick silently. If genuinely unclear after extracting intent, ask one focused question.
 
 ## Simplicity
@@ -94,7 +95,8 @@ Inside the plan, include an explicit list of every file you intend to create, mo
 If during execution you discover you need to touch a file not on that list, **STOP** and explain before continuing.
 
 ## Goal-Driven
-- Restate the task as a verifiable goal before coding.
+- Restate the task as a verifiable goal before coding. State the outcome. Do not turn the goal into a step list.
+- After `GO`, carry the plan out. Do not wait for the user to name each command.
 - Each completed block needs a verify step proving PASS/FAIL.
 - For new modules or public APIs, **Done when** must include Maintainability → Done when (tier C), or the full `/handoff` bar (tier D) when the user asked for handoff-quality delivery.
 
@@ -112,7 +114,10 @@ When hunting a bug, follow `/debug` before broad edits: reproduce, minimise, hyp
 When claiming verification, paste the exact command you ran and its exact output (or relevant tail).
 "Tested and works" without a transcript is not acceptable for non-trivial tasks.
 A reported number says what it measured and what limits it. Skip this when the task did not measure anything.
+An optimization task names the target and the measurement before the change, then measures the same way after it.
 Prefer verify commands documented in `@project` when available.
+
+**Check the work itself.** When the change can be run, check it by running it. Prefer a check skill or check steps the repo already documents. For a UI change, use the running app and walk the affected flow. `/verify` remains the audit against the plan.
 
 **Hard verifier:** For non-trivial tasks, you must **run** the plan's verify command(s) before declaring done. Inspection-only or self-graded passes are not valid when a hard gate exists (test, lint, build, typecheck). No transcript = not done.
 

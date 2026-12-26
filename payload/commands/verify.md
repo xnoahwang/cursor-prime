@@ -20,6 +20,8 @@ If there is no plan or pre-flight file list in this conversation, say so and sto
 7. **Maintainability** — for plan tier C/D (or any new public API / new module): public API docs present; new module headers present; `AGENTS.md` / `README.md` / `@project` updated if entry points or conventions changed; greenfield conventions written down. Tier A/B: N/A unless docs were made wrong.
 8. **Step / spec compliance** — if the plan has a **Task breakdown**, for each step claimed done: was it finished, and did work stay inside that step’s paths/scope? FAIL on skipped steps presented as done, or drive-by edits outside the current/claimed steps.
 9. **Shared language** — if root `CONTEXT.md` exists: do names/terms in the change obviously fight the glossary? N/A if absent.
+10. **End-to-end check** — if the change can be run, did the plan name a product check (run the app, a check skill, or documented check steps), and was that named check actually run? FAIL if the name is missing, the named check was only claimed, or a different check was run. N/A if the change cannot be run.
+11. **Principle docs** — if the repo has product, design, or security principle docs, or a threat model, does the change stay inside them? N/A if none exist.
 
 ## Output
 
@@ -34,6 +36,8 @@ Verify Report
 - Maintainability: PASS | N/A | FAIL — <missing docs/headers/entry updates, if FAIL>
 - Step / spec compliance: PASS | N/A | FAIL — <skipped or drifted steps, if FAIL>
 - Shared language: PASS | N/A | FAIL — <glossary clashes, if FAIL>
+- End-to-end check: PASS | N/A | FAIL — <missing name, missing run, or a different check, if FAIL>
+- Principle docs: PASS | N/A | FAIL — <constraint crossed, if FAIL>
 ```
 
 Then one sentence: proceed to Delta, fix findings first, send `/iterate` to iterate (if hard gate exists and under max iterations), send `/handoff` to raise the bar to tier D, or re-plan.

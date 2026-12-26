@@ -63,6 +63,7 @@ Projects you work in should keep these truthful:
 - **`README.md`** — what the project is, how to install/run, how to test/verify.
 - **`AGENTS.md`** — map for humans and AIs: layout, conventions, verify commands, forbidden zones.
 - **`.cursor/rules/project.mdc`** (`@project`) — fill tech stack, entry points, verify commands, and optional protected paths once the stack is known. Do not create an empty placeholder before then, and do not leave it as `[TBD]` after the first real milestone.
+- Optional principle docs, when the repo already has them: product, design, and security principles, and a threat model. Read them. Do not create them unless asked.
 
 If this task creates the first real code in a greenfield repo and those files are still stubs, update them in the same task (list them on the pre-flight file list).
 

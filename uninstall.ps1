@@ -16,9 +16,10 @@
     entries are removed, and the file is deleted only if cursor-prime created
     it and nothing else is left. Its backup is never restored.
 
-    Does not clear Customize -> Rules -> User (no file API); remove that
-    paste manually if you want a full reset. Removes the local plugin
-    directory once its files are gone.
+    Does not clear Customize -> Rules -> User (no file API). After uninstall
+    the plugin rules behavior and maintainability leave that list. Remove a
+    leftover free-text paste manually if you want a full reset. Removes the
+    local plugin directory once its files are gone.
 
     Does not remove the Cloudflare security-audit skill. Uninstall leaves
     ~/.agents/skills/security-audit/ in place (it is not listed in the manifest).
